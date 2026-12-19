@@ -266,7 +266,7 @@ function renderDash() {
     h += '<div class="sec"><h2>الأداء الشهري</h2></div><div class="card">';
     ms.forEach(function (m) {
       h += '<div class="mrow">' +
-        '<div class="top"><div class="m">' + monthLabel(m.key) + '<span class="n">' + m.count + ' فاتورة</span></div>' +
+        '<div class="top"><div class="m">' + monthLabel(m.key) + '</div>' +
         '<div class="net ' + (m.net >= 0 ? 'pos' : 'neg') + '"><span class="num">' + money(m.net) + '</span></div></div>' +
         '<div class="track"><div class="fill" style="width:' + Math.max(2, (m.sales / maxS) * 100).toFixed(1) + '%"></div></div>' +
         '<div class="meta"><span>مبيعات <b class="num">' + money(m.sales) + '</b></span><span>نثريات <b class="num">' + money(m.exp) + '</b></span></div>' +

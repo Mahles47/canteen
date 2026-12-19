@@ -846,6 +846,11 @@ document.addEventListener('change', function (e) {
   }
 });
 
+window.addEventListener('hashchange', function () {
+  var h = (location.hash || '').replace('#', '');
+  if (['dash', 'invoice', 'expenses', 'reports'].indexOf(h) >= 0 && h !== screen) go(h);
+});
+
 /* ---------- init ---------- */
 db = loadDb();
 draft = newDraft();

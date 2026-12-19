@@ -37,6 +37,13 @@ function money(n) {
   return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 function int(n) { return Math.round(n).toLocaleString('en-US'); }
+function invLabel(n) {
+  if (n === 0) return 'لا فواتير';
+  if (n === 1) return 'فاتورة واحدة';
+  if (n === 2) return 'فاتورتان';
+  if (n <= 10) return int(n) + ' فواتير';
+  return int(n) + ' فاتورة';
+}
 function pct(n) { return (n * 100).toFixed(2) + '%'; }
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -266,7 +273,8 @@ function renderDash() {
     h += '<div class="sec"><h2>الأداء الشهري</h2></div><div class="card">';
     ms.forEach(function (m) {
       h += '<div class="mrow">' +
-        '<div class="top"><div class="m">' + monthLabel(m.key) + '</div>' +
+        '<div class="top"><div class="ml"><div class="m">' + monthLabel(m.key) + '</div>' +
+        '<div class="mc">' + invLabel(m.count) + '</div></div>' +
         '<div class="net ' + (m.net >= 0 ? 'pos' : 'neg') + '"><span class="num">' + money(m.net) + '</span></div></div>' +
         '<div class="track"><div class="fill" style="width:' + Math.max(2, (m.sales / maxS) * 100).toFixed(1) + '%"></div></div>' +
         '<div class="meta"><span>مبيعات <b class="num">' + money(m.sales) + '</b></span><span>نثريات <b class="num">' + money(m.exp) + '</b></span></div>' +

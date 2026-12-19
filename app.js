@@ -246,14 +246,14 @@ function renderDash() {
     '<div class="spark">' + sparkline(dated.map(function (m) { return m.sales; })) + '</div>' +
     '<div class="lbl">صافي الربح</div>' +
     '<div class="big"><span class="num">' + money(t.net) + '</span><small>ج.م</small></div>' +
-    '<div class="foot"><span class="badge">هامش <span class="num">' + pct(t.nm) + '</span></span><span>بعد خصم <span class="num">' + money(t.expenses) + '</span> مصاريف</span></div>' +
+    '<div class="foot"><span class="badge">هامش <span class="num">' + pct(t.nm) + '</span></span><span>بعد خصم <span class="num">' + money(t.expenses) + '</span> نثريات</span></div>' +
     '</div>';
 
   h += '<div class="card nlist">' +
     nrow('المبيعات', money(t.sales)) +
     nrow('المشتريات', money(t.purch)) +
     nrow('ربح البضاعة', money(t.gross), 'pos') +
-    nrow('المصاريف والتوالف', money(t.expenses)) +
+    nrow('النثريات والتوالف', money(t.expenses)) +
     '<div class="nfoot">' +
       '<div><i>فواتير</i><b class="num">' + int(t.invCount) + '</b></div>' +
       '<div><i>قطع</i><b class="num">' + int(t.pieces) + '</b></div>' +
@@ -269,7 +269,7 @@ function renderDash() {
         '<div class="top"><div class="m">' + monthLabel(m.key) + '<span class="n">' + m.count + ' فاتورة</span></div>' +
         '<div class="net ' + (m.net >= 0 ? 'pos' : 'neg') + '"><span class="num">' + money(m.net) + '</span></div></div>' +
         '<div class="track"><div class="fill" style="width:' + Math.max(2, (m.sales / maxS) * 100).toFixed(1) + '%"></div></div>' +
-        '<div class="meta"><span>مبيعات <b class="num">' + money(m.sales) + '</b></span><span>مصاريف <b class="num">' + money(m.exp) + '</b></span></div>' +
+        '<div class="meta"><span>مبيعات <b class="num">' + money(m.sales) + '</b></span><span>نثريات <b class="num">' + money(m.exp) + '</b></span></div>' +
         '</div>';
     });
     h += '</div>';
@@ -431,23 +431,15 @@ function renderExpenses() {
   });
   var cats = Array.from(byCat.values()).sort(function (a, b) { return b.total - a.total; });
 
-  var h = '<div class="hero"><div class="lbl">إجمالي المصاريف والتوالف</div>' +
+  var h = '<div class="hero"><div class="lbl">إجمالي النثريات والتوالف</div>' +
     '<div class="big"><span class="num">' + money(t.expenses) + '</span><small>ج.م</small></div>' +
     '<div class="foot"><span class="badge">توالف <span class="num">' + money(t.waste) + '</span></span><span>نثريات <span class="num">' + money(t.otherExp) + '</span></span></div></div>';
 
-  h += '<button class="btn pri block" data-act="addExpense" style="margin-bottom:14px">' + ICON.plus + ' إضافة مصروف</button>';
-
-  if (cats.length) {
-    h += '<div class="sec"><h2>حسب التصنيف</h2></div><div class="card"><div class="tblwrap"><table><thead><tr><th>التصنيف</th><th>بنود</th><th>الإجمالي</th><th>النسبة</th></tr></thead><tbody>';
-    cats.forEach(function (c) {
-      h += '<tr><td class="nm">' + esc(c.cat) + '</td><td class="num">' + c.n + '</td><td class="num">' + money(c.total) + '</td><td class="num">' + (t.expenses ? pct(c.total / t.expenses) : '0.00%') + '</td></tr>';
-    });
-    h += '</tbody></table></div></div>';
-  }
+  h += '<button class="btn pri block" data-act="addExpense" style="margin-bottom:14px">' + ICON.plus + ' إضافة نثريات</button>';
 
   h += '<div class="sec"><h2>البنود</h2></div><div class="card tight">';
   if (!list.length) {
-    h += '<div class="empty">' + ICON.empty + '<div>مفيش مصاريف مسجلة</div></div>';
+    h += '<div class="empty">' + ICON.empty + '<div>مفيش نثريات مسجلة</div></div>';
   } else {
     list.forEach(function (e) {
       h += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
@@ -458,13 +450,23 @@ function renderExpenses() {
     });
   }
   h += '</div>';
+  if (cats.length) {
+    h += '<div class="sec"><h2>حسب التصنيف</h2></div><div class="card"><div class="tblwrap"><table>' +
+      '<colgroup><col style="width:40%"><col style="width:13%"><col style="width:27%"><col style="width:20%"></colgroup>' +
+      '<thead><tr><th>التصنيف</th><th class="num">بنود</th><th class="num">الإجمالي</th><th class="num">النسبة</th></tr></thead><tbody>';
+    cats.forEach(function (c) {
+      h += '<tr><td class="nm">' + esc(c.cat) + '</td><td class="num">' + c.n + '</td><td class="num">' + money(c.total) + '</td><td class="num">' + (t.expenses ? pct(c.total / t.expenses) : '0.00%') + '</td></tr>';
+    });
+    h += '</tbody></table></div></div>';
+  }
+
   $('#screen-expenses').innerHTML = h;
 }
 
 function openExpenseSheet() {
   var opts = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
   openSheet(
-    '<div class="sheet-h"><h3>مصروف جديد</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="sheet-h"><h3>نثريات جديدة</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
     '<div class="field"><label>التصنيف</label><select class="inp" id="e-cat">' + opts + '</select></div>' +
     '<div class="field"><label>البيان</label><input class="inp" id="e-desc" placeholder="مثال: كشاكيل"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" type="date" id="e-date" value="' + todayISO() + '"></div>' +
@@ -474,7 +476,7 @@ function openExpenseSheet() {
       '<div class="field"><label>الإجمالي</label><div class="inp num" id="e-total" style="background:var(--paper)">0.00</div></div>' +
     '</div>' +
     '<div class="note">للتوالف: اكتب عدد القطع وتكلفة القطعة، أو سيب الكمية فاضية واكتب المبلغ على طول.</div>' +
-    '<button class="btn pri block" data-act="saveExpense">حفظ المصروف</button>'
+    '<button class="btn pri block" data-act="saveExpense">حفظ</button>'
   );
 }
 function updateExpTotal() {
@@ -489,7 +491,7 @@ function saveExpense() {
   if (!desc) { toast('اكتب البيان'); return; }
   if (!num(amt)) { toast('اكتب المبلغ'); return; }
   db.expenses.push({ id: nextExpNo(), date: date, cat: cat, desc: desc, qty: qty === '' ? null : num(qty), amount: num(amt), note: '' });
-  persist(); closeSheet(); renderExpenses(); toast('تم حفظ المصروف');
+  persist(); closeSheet(); renderExpenses(); toast('تم حفظ القيد');
 }
 
 /* ---------- reports ---------- */
@@ -539,7 +541,7 @@ function renderReports() {
   var h = '<div class="print-only" style="margin-bottom:12px"><div style="font-size:18px;font-weight:600">تقرير ' + esc(p.label) + '</div><div style="font-size:12px;color:#666">' + (p.from || 'البداية') + ' — ' + (p.to || 'النهاية') + ' · طُبع في ' + fmtDate(todayISO()) + '</div></div>';
 
   h += '<div class="seg no-print">' +
-    segBtn('month', 'هذا الشهر') + segBtn('prev', 'الشهر اللي فات') + segBtn('d30', 'آخر 30 يوم') + segBtn('all', 'كل الفترة') + segBtn('custom', 'مخصص') +
+    segBtn('month', 'هذا الشهر') + segBtn('prev', 'اللي فات') + segBtn('d30', '30 يوم') + segBtn('all', 'الكل') + segBtn('custom', 'مخصص') +
     '</div>';
 
   if (rep.preset === 'custom') {
@@ -557,7 +559,7 @@ function renderReports() {
     kpi('المبيعات', money(a.sales), 'accent') +
     kpi('المشتريات', money(a.purch), '') +
     kpi('ربح البضاعة', money(a.gross), 'accent') +
-    kpi('المصاريف', money(exp), 'warn') +
+    kpi('النثريات', money(exp), 'warn') +
     '</div>';
 
   h += '<div class="strip">' +
@@ -580,23 +582,29 @@ function renderReports() {
   });
   h += '</div>';
 
-  if (items.length) {
-    h += '<div class="sec"><h2>الأصناف</h2></div><div class="card"><div class="tblwrap"><table><thead><tr><th>الصنف</th><th>قطع</th><th>بيع</th><th>ربح</th><th>هامش</th></tr></thead><tbody>';
-    items.forEach(function (x) {
-      h += '<tr><td class="nm">' + esc(x.name) + '</td><td class="num">' + int(x.pieces) + '</td><td class="num">' + money(x.sales) + '</td><td class="num">' + money(x.profit) + '</td><td class="num">' + pct(x.margin) + '</td></tr>';
-    });
-    h += '<tr class="sum"><td>الإجمالي</td><td class="num">' + int(a.pieces) + '</td><td class="num">' + money(a.sales) + '</td><td class="num">' + money(a.gross) + '</td><td class="num">' + (a.sales ? pct(a.gross / a.sales) : '0.00%') + '</td></tr>';
-    h += '</tbody></table></div></div>';
-  }
-
-  h += '<div class="sec"><h2>المصاريف</h2><span class="sub">' + money(exp) + ' ج.م</span></div><div class="card tight">';
-  if (!exps.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش مصاريف في الفترة دي</div></div>';
+  h += '<div class="sec"><h2>النثريات</h2><span class="sub">' + money(exp) + ' ج.م</span></div><div class="card tight">';
+  if (!exps.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش نثريات في الفترة دي</div></div>';
   else exps.forEach(function (e) {
     h += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
       '<div class="t">' + esc(e.desc) + ' <span class="tag' + (e.cat === WASTE ? ' w' : '') + '">' + esc(e.cat) + '</span></div>' +
       '<div class="s">' + fmtDate(e.date) + '</div></div><div class="amt"><span class="num">' + money(expAmt(e)) + '</span></div></div>';
   });
   h += '</div>';
+
+  if (items.length) {
+    h += '<div class="sec"><h2>الأصناف</h2></div><div class="card"><div class="ilist">' +
+      '<div class="ihead"><span>الصنف</span><span>الربح</span></div>';
+    items.forEach(function (x) {
+      h += '<div class="irow"><div class="b">' +
+        '<div class="t">' + esc(x.name) + '</div>' +
+        '<div class="s">قطع <span class="num">' + int(x.pieces) + '</span> · بيع <span class="num">' + money(x.sales) + '</span> · هامش <span class="num">' + pct(x.margin) + '</span></div>' +
+        '</div><div class="amt"><span class="num">' + money(x.profit) + '</span></div></div>';
+    });
+    h += '<div class="irow total"><div class="b"><div class="t">الإجمالي</div>' +
+      '<div class="s">قطع <span class="num">' + int(a.pieces) + '</span> · بيع <span class="num">' + money(a.sales) + '</span> · هامش <span class="num">' + (a.sales ? pct(a.gross / a.sales) : '0.00%') + '</span></div>' +
+      '</div><div class="amt"><span class="num">' + money(a.gross) + '</span></div></div>';
+    h += '</div></div>';
+  }
 
   $('#screen-reports').innerHTML = h;
 }
@@ -679,7 +687,7 @@ function openSettings() {
   openSheet('<div class="sheet-h"><h3>الإعدادات</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
     '<div class="card" style="margin-bottom:12px">' +
       '<div class="kv"><span class="k">الفواتير</span><span class="v num">' + db.invoices.length + '</span></div>' +
-      '<div class="kv"><span class="k">البنود والمصاريف</span><span class="v num">' + (allLines().length + db.expenses.length) + '</span></div>' +
+      '<div class="kv"><span class="k">البنود والنثريات</span><span class="v num">' + (allLines().length + db.expenses.length) + '</span></div>' +
       '<div class="kv"><span class="k">صافي الربح</span><span class="v num">' + money(t.net) + '</span></div>' +
     '</div>' +
     '<div class="btnrow"><button class="btn sec" data-act="backup">' + ICON.dl + ' نسخة احتياطية</button>' +
@@ -688,7 +696,7 @@ function openSettings() {
     '<div class="note">البيانات محفوظة على الجهاز ده لوحده. نزّل نسخة احتياطية كل فترة، لأن مسح بيانات المتصفح بيمسحها.</div>' +
     '<div class="sec" style="margin:16px 4px 8px"><h2>عن التطبيق</h2></div>' +
     '<div class="card" style="font-size:13px;color:var(--muted);line-height:1.7">' +
-      'الحساب زي ملف الإكسل بالحرف: <b style="color:var(--ink-2)">المكوّن الخام</b> مش بيتحسب في المشتريات ولا في البيع، لأن تكلفته محسوبة جوه المنتج المركب. صافي الربح = ربح البضاعة − المصاريف والتوالف.' +
+      'الحساب زي ملف الإكسل بالحرف: <b style="color:var(--ink-2)">المكوّن الخام</b> مش بيتحسب في المشتريات ولا في البيع، لأن تكلفته محسوبة جوه المنتج المركب. صافي الربح = ربح البضاعة − النثريات والتوالف.' +
       '<div style="margin-top:8px">الإصدار 1.0</div>' +
     '</div>' +
     '<button class="btn dan block" data-act="askReset" style="margin-top:4px">رجوع لبيانات الملف الأصلي</button>');
@@ -767,7 +775,7 @@ document.addEventListener('click', function (e) {
   if (act === 'pickImport') { var f = $('#importFile'); if (f) f.click(); return; }
   if (act === 'askReset') {
     openSheet('<div class="sheet-h"><h3>رجوع لبيانات الملف الأصلي؟</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
-      '<div class="note">أي فاتورة أو مصروف ضفته بعد كده هيتشال. نزّل نسخة احتياطية الأول لو محتاجها.</div>' +
+      '<div class="note">أي فاتورة أو نثريات ضفتها بعد كده هتتشال. نزّل نسخة احتياطية الأول لو محتاجها.</div>' +
       '<div class="btnrow"><button class="btn sec" data-act="closeSheet">إلغاء</button><button class="btn dan" data-act="reset">تأكيد</button></div>');
     return;
   }

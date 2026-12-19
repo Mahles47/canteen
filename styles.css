@@ -208,15 +208,16 @@ input[list]::-webkit-calendar-picker-indicator{display:none!important;opacity:0;
 .tag.u{background:#eff1ef;color:var(--muted)}
 
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:8px 5px;text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+th,td{padding:8px 6px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td.num,th.num{display:table-cell}
 th{font-size:11px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding-bottom:7px}
 td{border-bottom:1px solid var(--line-2)}
 tr:last-child td{border-bottom:0}
 tr.sum td{background:var(--emerald-soft);font-weight:600;color:var(--emerald);border-bottom:0}
 tr.sum td:first-child{border-radius:0 10px 10px 0}
 tr.sum td:last-child{border-radius:10px 0 0 10px}
-td.nm{white-space:normal;font-weight:600;min-width:96px}
+td.nm{white-space:nowrap;font-weight:600;text-overflow:ellipsis}
 
 /* ===== segmented / pills ===== */
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
@@ -291,3 +292,14 @@ td.nm{white-space:normal;font-weight:600;min-width:96px}
 .nlist .nfoot b{font-size:14.5px;font-weight:600}
 .rank{padding:10px 0}
 .rank .sub{display:none}
+
+/* items list */
+.ilist .ihead{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.irow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.irow:last-child{border-bottom:0;padding-bottom:2px}
+.irow .b{flex:1;min-width:0}
+.irow .t{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow .s{font-size:11px;color:var(--muted);margin-top:1px}
+.irow .amt{font-size:14px;font-weight:600;white-space:nowrap}
+.irow.total .t,.irow.total .amt{color:var(--emerald)}
+.irow.total .s{color:#5f8b7c}

@@ -278,3 +278,16 @@ td.nm{white-space:normal;font-weight:600;min-width:96px}
   .hero{background:#0b5c48!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .print-only{display:none}
+
+/* dashboard numbers list */
+.nlist{padding:4px 16px 12px}
+.nlist .nrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line-2)}
+.nlist .nrow .k{font-size:13.5px;color:var(--muted)}
+.nlist .nrow .v{font-size:15px;font-weight:600;color:var(--ink)}
+.nlist .nrow .v.pos{color:var(--emerald)}
+.nlist .nfoot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.nlist .nfoot div{text-align:center}
+.nlist .nfoot i{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-bottom:1px}
+.nlist .nfoot b{font-size:14.5px;font-weight:600}
+.rank{padding:10px 0}
+.rank .sub{display:none}

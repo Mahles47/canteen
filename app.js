@@ -238,7 +238,7 @@ function sparkline(vals) {
 
 /* ---------- dashboard ---------- */
 function renderDash() {
-  var t = totals(), ms = monthly(), items = itemStats(allLines()).slice(0, 10);
+  var t = totals(), ms = monthly(), items = itemStats(allLines()).slice(0, 5);
   var dated = ms.filter(function (m) { return m.key !== UNDATED; });
   var h = '';
 
@@ -249,18 +249,16 @@ function renderDash() {
     '<div class="foot"><span class="badge">هامش <span class="num">' + pct(t.nm) + '</span></span><span>بعد خصم <span class="num">' + money(t.expenses) + '</span> مصاريف</span></div>' +
     '</div>';
 
-  h += '<div class="grid2">' +
-    kpi('المبيعات', money(t.sales), 'accent') +
-    kpi('المشتريات', money(t.purch), '') +
-    kpi('ربح البضاعة', money(t.gross), 'accent') +
-    kpi('المصاريف والتوالف', money(t.expenses), 'warn') +
-    '</div>';
-
-  h += '<div class="strip">' +
-    it('عدد الفواتير', '<span class="num">' + int(t.invCount) + '</span>') +
-    it('القطع المباعة', '<span class="num">' + int(t.pieces) + '</span>') +
-    it('هامش البضاعة', '<span class="num">' + pct(t.gm) + '</span>') +
-    it('التوالف والهالك', '<span class="num">' + money(t.waste) + '</span>') +
+  h += '<div class="card nlist">' +
+    nrow('المبيعات', money(t.sales)) +
+    nrow('المشتريات', money(t.purch)) +
+    nrow('ربح البضاعة', money(t.gross), 'pos') +
+    nrow('المصاريف والتوالف', money(t.expenses)) +
+    '<div class="nfoot">' +
+      '<div><i>فواتير</i><b class="num">' + int(t.invCount) + '</b></div>' +
+      '<div><i>قطع</i><b class="num">' + int(t.pieces) + '</b></div>' +
+      '<div><i>هامش البضاعة</i><b class="num">' + pct(t.gm) + '</b></div>' +
+    '</div>' +
     '</div>';
 
   if (ms.length) {
@@ -271,7 +269,7 @@ function renderDash() {
         '<div class="top"><div class="m">' + monthLabel(m.key) + '<span class="n">' + m.count + ' فاتورة</span></div>' +
         '<div class="net ' + (m.net >= 0 ? 'pos' : 'neg') + '"><span class="num">' + money(m.net) + '</span></div></div>' +
         '<div class="track"><div class="fill" style="width:' + Math.max(2, (m.sales / maxS) * 100).toFixed(1) + '%"></div></div>' +
-        '<div class="meta"><span>مبيعات <b class="num">' + money(m.sales) + '</b></span><span>ربح <b class="num">' + money(m.gross) + '</b></span><span>مصاريف <b class="num">' + money(m.exp) + '</b></span></div>' +
+        '<div class="meta"><span>مبيعات <b class="num">' + money(m.sales) + '</b></span><span>مصاريف <b class="num">' + money(m.exp) + '</b></span></div>' +
         '</div>';
     });
     h += '</div>';
@@ -284,26 +282,15 @@ function renderDash() {
       h += '<div class="rank"><div class="idx">' + (i + 1) + '</div><div class="body">' +
         '<div class="name"><span>' + esc(x.name) + '</span><span class="num">' + money(x.profit) + '</span></div>' +
         '<div class="track"><div class="fill" style="width:' + Math.max(3, (x.profit / maxP) * 100).toFixed(1) + '%"></div></div>' +
-        '<div class="sub"><span><span class="num">' + int(x.pieces) + '</span> قطعة</span><span>هامش <span class="num">' + pct(x.margin) + '</span></span></div>' +
         '</div></div>';
     });
     h += '</div>';
   }
 
-  var recent = sortedInvoices().slice(0, 4);
-  if (recent.length) {
-    h += '<div class="sec"><h2>آخر الفواتير</h2><button class="link" data-act="go" data-screen="reports">التقارير</button></div><div class="card tight">';
-    recent.forEach(function (inv) {
-      var a = agg(inv.lines);
-      h += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
-        '<div class="t">' + esc(inv.id) + (inv.date ? '' : ' <span class="tag u">غير مؤرخ</span>') + '</div>' +
-        '<div class="s">' + fmtDate(inv.date) + ' · <span class="num">' + int(a.pieces) + '</span> قطعة</div></div>' +
-        '<div class="amt"><span class="num">' + money(a.sales) + '</span></div></div>';
-    });
-    h += '</div>';
-  }
-
   $('#screen-dash').innerHTML = h;
+}
+function nrow(k, v, cls) {
+  return '<div class="nrow"><span class="k">' + k + '</span><span class="v num ' + (cls || '') + '">' + v + '</span></div>';
 }
 function kpi(l, v, cls) {
   return '<div class="kpi ' + cls + '"><div class="l">' + l + '</div><div class="v"><span class="num">' + v + '</span><small>ج.م</small></div></div>';

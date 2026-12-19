@@ -787,6 +787,7 @@ document.addEventListener('click', function (e) {
   if (act === 'reset') {
     db = clone(window.SEED); persist(); draft = newDraft(); closeSheet(); render(); refreshCatalogList(); toast('رجعنا لبيانات الملف'); return;
   }
+  if (act === 'settings') { openSettings(); return; }
   if (act === 'closeSheet') { closeSheet(); return; }
 });
 

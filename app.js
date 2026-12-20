@@ -12,6 +12,7 @@ var UNDATED = 'غير مؤرخ';
 var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
+var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -34,6 +35,7 @@ var ICON = {
   empty: '<svg viewBox="0 0 24 24"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M9 9h6M9 13h4"/></svg>',
   scale: '<svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12"/><path d="M4 8h6l-3 6a3 3 0 0 0 6 0L10 8"/><path d="M14 8h6l-3 6a3 3 0 0 0 6 0l-3-6"/></svg>',
   left: '<svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg>',
+  cal: '<svg viewBox="0 0 24 24"><path d="M4 6.5h16v13H4z"/><path d="M4 10.5h16M8 4.5v3.5M16 4.5v3.5"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg>'
 };
 var SRC_ICON = { grocery: ICON.cart, buffet: ICON.cup, made: ICON.sand };
@@ -105,22 +107,37 @@ function periodOfDate(iso) {
 function currentPeriod() { return periodOfDate(todayISO()); }
 function prevKey(key) { var d = new Date(key + 'T00:00:00'); return isoOf(new Date(d.getFullYear(), d.getMonth() - 1, startDay())); }
 function nextKey(key) { var d = new Date(key + 'T00:00:00'); return isoOf(new Date(d.getFullYear(), d.getMonth() + 1, startDay())); }
+function addDays(iso, n) { var d = new Date(String(iso) + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOf(d); }
+function isDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); }
+function customRange() {
+  var r = db && db.settings && db.settings.range;
+  if (!r || !isDate(r.start) || !isDate(r.end)) return null;
+  return r.start <= r.end ? { start: r.start, end: r.end } : { start: r.end, end: r.start };
+}
+function rangeKey(r) { return 'range:' + r.start + '_' + r.end; }
+function closeKeyOf(p) {
+  if (!p || p.all) return null;
+  if (!p.custom) return p.key;
+  var std = periodOfDate(p.start);
+  return (std && std.key === p.start) ? p.start : rangeKey(p);
+}
 function periodShort(p) {
   var y1 = p.start.slice(0, 4), y2 = p.end.slice(0, 4);
   return dmy(p.start, y1 !== y2) + ' — ' + dmy(p.end, true);
 }
 function periodLong(p) { return dmy(p.start, true) + ' — ' + dmy(p.end, true); }
 function viewPeriod() {
-  var cp = currentPeriod();
   if (view.all) return { key: 'all', start: null, end: null, all: true };
-  return periodByKey(view.key || cp.key);
+  var cr = customRange();
+  if (cr) return { key: rangeKey(cr), start: cr.start, end: cr.end, custom: true };
+  return periodByKey(view.key || currentPeriod().key);
 }
 function periodKeysWithData() {
   var keys = {};
   function add(iso) { var p = iso ? periodOfDate(iso) : null; if (p) keys[p.key] = 1; }
   db.invoices.forEach(function (i) { add(i.date); });
   db.expenses.forEach(function (e) { add(e.date); });
-  Object.keys(db.closings || {}).forEach(function (k) { keys[k] = 1; });
+  Object.keys(db.closings || {}).forEach(function (k) { if (isDate(k)) keys[k] = 1; });
   var cp = currentPeriod();
   if (cp) keys[cp.key] = 1;
   return Object.keys(keys).sort().reverse();
@@ -128,11 +145,15 @@ function periodKeysWithData() {
 
 /* ---------- storage ---------- */
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function blankDb() { return { v: 2, settings: { startDay: DEF_START }, invoices: [], expenses: [], closings: {} }; }
+function blankDb() { return { v: 2, settings: { startDay: DEF_START, range: null, rangeMigrated: false }, invoices: [], expenses: [], closings: {} }; }
 function migrate(d) {
   var out = blankDb();
   if (!d || typeof d !== 'object') return out;
   out.settings.startDay = (d.settings && d.settings.startDay) || DEF_START;
+  var rr = d.settings && d.settings.range;
+  if (rr && isDate(rr.start) && isDate(rr.end)) out.settings.range = { start: rr.start, end: rr.end };
+  else if (!(d.settings && d.settings.rangeMigrated)) out.settings.range = { start: RANGE_START, end: RANGE_END };
+  out.settings.rangeMigrated = true;
   out.invoices = (Array.isArray(d.invoices) ? d.invoices : []).map(function (inv) {
     return {
       id: inv.id, date: inv.date || null, source: SOURCES[inv.source] ? inv.source : 'grocery',
@@ -148,7 +169,7 @@ function migrate(d) {
   out.closings = (d.closings && typeof d.closings === 'object') ? d.closings : {};
   Object.keys(out.closings).forEach(function (k) {
     var c = out.closings[k] || {};
-    out.closings[k] = { cash: c.cash === undefined ? '' : c.cash, credit: c.credit === undefined ? '' : c.credit, carried: Array.isArray(c.carried) ? c.carried : [], undated: !!c.undated };
+    out.closings[k] = { cash: c.cash === undefined ? '' : c.cash, credit: c.credit === undefined ? '' : c.credit, carried: Array.isArray(c.carried) ? c.carried : [], undated: !!c.undated, undatedInv: !!c.undatedInv };
   });
   return out;
 }
@@ -216,16 +237,19 @@ function srcStats(invs) {
 /* ---------- closing / balance ---------- */
 function closingOf(key) {
   var c = (db.closings || {})[key];
-  if (!c) c = db.closings[key] = { cash: '', credit: '', carried: [], undated: false };
+  var isRange = String(key).indexOf('range:') === 0;
+  if (!c) c = db.closings[key] = { cash: '', credit: '', carried: [], undated: isRange, undatedInv: isRange };
   if (!Array.isArray(c.carried)) c.carried = [];
+  if (c.undatedInv === undefined) c.undatedInv = false;
   return c;
 }
 function carriedValue(items) {
   return (items || []).reduce(function (s, x) { return s + num(x.qty) * num(x.price); }, 0);
 }
 function openingOf(p) {
-  if (!p || p.all) return 0;
-  var c = (db.closings || {})[prevKey(p.key)];
+  if (!p || p.all || !p.start) return 0;
+  var prev = periodOfDate(addDays(p.start, -1));
+  var c = prev ? (db.closings || {})[prev.key] : null;
   return c ? carriedValue(c.carried) : 0;
 }
 function invIn(p) {
@@ -241,8 +265,9 @@ function undatedExpenses() { return db.expenses.filter(function (e) { return !e.
 
 function periodCalc(p) {
   var invs = invIn(p), exps = expIn(p);
+  var closing = (p && !p.all) ? closingOf(closeKeyOf(p)) : { cash: '', credit: '', carried: [], undated: false, undatedInv: false };
+  if (!p.all && closing.undatedInv) invs = invs.concat(undatedInvoices());
   var st = srcStats(invs);
-  var closing = (p && !p.all) ? closingOf(p.key) : { cash: '', credit: '', carried: [], undated: false };
   var expList = exps.slice();
   var und = undatedExpenses();
   if (closing.undated) expList = expList.concat(und);
@@ -258,6 +283,7 @@ function periodCalc(p) {
   var received = cash + credit + nath + waste + closeStock;
   return {
     p: p, st: st, invs: invs, exps: exps, expTotal: expTotal, nath: nath, waste: waste,
+    expList: expList, undatedExp: !!closing.undated, undatedInv: !!closing.undatedInv,
     opening: opening, closeStock: closeStock, sales: sales, profit: profit,
     cash: cash, credit: credit, worked: worked, received: received, diff: received - worked,
     net: profit - expTotal - closeStock, invCount: invs.length,
@@ -356,12 +382,20 @@ function sparkline(vals) {
     '<polyline points="' + pts.join(' ') + '" fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 }
 function pnHTML(p) {
-  return '<div class="pn">' +
-    '<button class="pnb" data-act="periodPrev" aria-label="الفترة السابقة">' + ICON.right + '</button>' +
-    '<div class="pnc"><b>' + (p.all ? 'كل الفترات' : periodShort(p)) + '</b>' +
-    (p.all ? '<span>من أول قيد لحد النهاردة</span>' : '<span>' + (p.key === currentPeriod().key ? 'الفترة الحالية' : 'عرض فترة سابقة') + '</span>') +
-    '</div>' +
-    '<button class="pnb" data-act="periodNext" aria-label="الفترة التالية">' + ICON.left + '</button>' +
+  var cu = !p.all && p.custom;
+  return '<div class="pn' + (cu ? ' custom' : '') + '">' +
+    (cu
+      ? '<button class="pnb" data-act="clearRange" aria-label="إلغاء الفترة المخصصة">' + ICON.close + '</button>'
+      : '<button class="pnb" data-act="periodPrev" aria-label="الفترة السابقة">' + ICON.right + '</button>') +
+    '<button class="pnc" data-act="rangeSheet">' +
+    '<b>' + (p.all ? 'كل الفترات' : periodShort(p)) + '</b>' +
+    (p.all ? '<span>من أول قيد لحد النهاردة</span>'
+      : cu ? '<span class="rtag">فترة مخصصة</span>'
+      : '<span>' + (p.key === currentPeriod().key ? 'الفترة الحالية' : 'عرض فترة سابقة') + '</span>') +
+    '</button>' +
+    (cu
+      ? '<button class="pnb" data-act="rangeSheet" aria-label="تغيير الفترة">' + ICON.cal + '</button>'
+      : '<button class="pnb" data-act="periodNext" aria-label="الفترة التالية">' + ICON.left + '</button>') +
     '</div>';
 }
 
@@ -403,7 +437,7 @@ function renderDash() {
   });
   h += '</div>';
 
-  var keys = periodKeysWithData();
+  var keys = p.custom ? [] : periodKeysWithData();
   if (keys.length) {
     var rows = keys.slice(0, 5).map(function (k) { return periodCalc(periodByKey(k)); });
     var maxS = Math.max.apply(null, rows.map(function (r) { return r.sales; }).concat([1]));
@@ -423,7 +457,7 @@ function renderDash() {
       h += '<div class="mrow"><div class="top"><div class="ml"><div class="m">' + UNDATED + '</div>' +
         '<div class="mc">' + invLabel(ud.length) + '</div></div>' +
         '<div class="net pos"><span class="num">' + money(ua.gross) + '</span></div></div>' +
-        '<div class="meta"><span>مبيعات <b class="num">' + money(ua.sales) + '</b></span><span>برّه الفترات</span></div></div>';
+        '<div class="meta"><span>مبيعات <b class="num">' + money(ua.sales) + '</b></span><span>' + (c.undatedInv ? 'مضمومة للفترة' : 'برّه الفترات') + '</span></div></div>';
     }
     h += '</div>';
   }
@@ -452,6 +486,8 @@ function renderInvoices() {
   var all = sortedInvoices().filter(function (inv) { return (inv.source || 'grocery') === src; });
   var inP = all.filter(function (inv) { return inv.date && (p.all || (inv.date >= p.start && inv.date <= p.end)); });
   var und = all.filter(function (inv) { return !inv.date; });
+  var incUnd = !p.all && closingOf(closeKeyOf(p)).undatedInv;
+  if (incUnd) inP = inP.concat(und);
   var a = agg(allLines(inP)), st = srcStats(inP)[src];
   var def = SOURCES[src];
   var h = '';
@@ -480,7 +516,7 @@ function renderInvoices() {
   });
   h += '</div>';
 
-  if (und.length && !p.all) {
+  if (und.length && !p.all && !incUnd) {
     h += '<div class="sec"><h2>غير مؤرخ</h2><span class="sub">برّه الفترات</span></div><div class="card tight">';
     sortedInvoices(und).forEach(function (inv) {
       var x = agg(inv.lines);
@@ -509,6 +545,11 @@ function renderEntry() {
       '<div class="field"><label>التاريخ</label><input class="inp" type="date" data-bind="date" value="' + (d.date || '') + '"></div>' +
     '</div>' +
     (d.date ? '<button class="chip" data-act="clearDate">بدون تاريخ</button>' : '<span class="tag u">غير مؤرخ</span> <button class="chip" data-act="todayDate">حدد تاريخ</button>') +
+    (function () {
+      var cr = customRange();
+      if (!cr || !d.date || (d.date >= cr.start && d.date <= cr.end)) return '';
+      return '<div class="note" style="margin:10px 0 0">تاريخ الفاتورة (' + fmtDate(d.date) + ') برّه الفترة المختارة ' + periodShort(cr) + '، فمش هتتحسب في أرقام الفترة دي.</div>';
+    })() +
     '</div>';
 
   var freq = freqItems(8, d.source);
@@ -695,7 +736,9 @@ function sortedExpenses(list) {
 /* ---------- closing screen ---------- */
 function renderClosing() {
   var p = viewPeriod(), c = periodCalc(p);
-  var closing = p.all ? null : closingOf(p.key);
+  var closing = p.all ? null : closingOf(closeKeyOf(p));
+  var undInv = undatedInvoices();
+  var undInvPurch = undInv.reduce(function (s, i) { return s + invPurch(i); }, 0);
   var und = undatedExpenses();
   var undTotal = und.reduce(function (s, e) { return s + expAmt(e); }, 0);
   var h = pnHTML(p);
@@ -709,7 +752,7 @@ function renderClosing() {
   var diffCls = Math.abs(c.diff) < 0.005 ? 'ok' : (c.diff < 0 ? 'short' : 'over');
   var diffTxt = Math.abs(c.diff) < 0.005 ? 'مطابق' : (c.diff < 0 ? 'عجز ' + money(-c.diff) : 'زيادة ' + money(c.diff));
 
-  h += '<div class="hero"><div class="lbl">صافي الربح — ' + periodShort(p) + '</div>' +
+  h += '<div class="hero"><div class="lbl">صافي الربح · ' + periodShort(p) + '</div>' +
     '<div class="big"><span class="num" id="hero-net">' + money(c.net) + '</span><small>ج.م</small></div>' +
     '<div class="foot"><span class="badge ' + diffCls + '" id="herodiff">' + diffTxt + '</span>' +
     '<span>ربح البضاعة <span class="num">' + money(c.profit) + '</span></span></div></div>';
@@ -751,6 +794,7 @@ function renderClosing() {
       '<div class="field"><label>آجل (لسه هيتلم)</label><input class="inp num" inputmode="decimal" data-cls="credit" value="' + esc(closing.credit) + '" placeholder="0"></div>' +
     '</div>' +
     (und.length ? '<label class="switch"><input type="checkbox" data-cls="undated"' + (closing.undated ? ' checked' : '') + '><span>ضم النثريات غير المؤرخة (<b class="num">' + money(undTotal) + '</b>) للفترة دي</span></label>' : '') +
+    (undInv.length ? '<label class="switch"><input type="checkbox" data-cls="undatedInv"' + (closing.undatedInv ? ' checked' : '') + '><span>ضم الفواتير غير المؤرخة (<b class="num">' + int(undInv.length) + '</b> فاتورة — <b class="num">' + money(undInvPurch) + '</b>) للفترة دي</span></label>' : '') +
     '<div class="note" style="margin:10px 0 0">النثريات (<b class="num">' + money(c.nath) + '</b>) والتوالف (<b class="num">' + money(c.waste) + '</b>) بتتجاب لوحدها من صفحة النثريات.</div>' +
     '</div>';
 
@@ -772,7 +816,8 @@ function renderClosing() {
   h += '<div class="kv" style="margin-top:6px"><span class="k">إجمالي البضاعة المرحّلة</span><span class="v num" id="cstock">' + money(c.closeStock) + '</span></div>';
   h += '</div>';
 
-  h += '<div class="note">بضاعة آخر المدة بتتحول لوحدها لبضاعة أول المدة في الفترة اللي بعدها بسعر بيعها، مش هتكتبها تاني. وبضاعة أول المدة بتتحسب في الميزان بس، لأن ربحها اتحسب في الفترة اللي فاتت.</div>';
+  h += '<div class="note">' + (p.custom && closeKeyOf(p) !== p.start ? 'دي فترة مخصصة، فالبضاعة المرحّلة بتتحسب في الميزان بس مش بتتنقل لوحدها للفترة اللي بعدها. ' : '') +
+    'بضاعة آخر المدة بتتحول لوحدها لبضاعة أول المدة في الفترة اللي بعدها بسعر بيعها، مش هتكتبها تاني. وبضاعة أول المدة بتتحسب في الميزان بس، لأن ربحها اتحسب في الفترة اللي فاتت.</div>';
 
   $('#screen-closing').innerHTML = h;
 }
@@ -787,14 +832,14 @@ function erow(k, v, sign) {
 /* ---------- reports ---------- */
 function renderReports() {
   var p = viewPeriod(), c = periodCalc(p);
-  var invs = sortedInvoices(c.invs), exps = sortedExpenses(c.exps);
+  var invs = sortedInvoices(c.invs), exps = sortedExpenses(c.expList);
   var lines = allLines(c.invs);
   var items = itemStats(lines);
   var h = pnHTML(p);
 
   h += '<div class="seg"><button data-act="allPeriods" class="' + (p.all ? 'on' : '') + '">كل الفترات</button></div>';
 
-  h += '<div class="hero slim"><div class="lbl">صافي الربح — ' + (p.all ? 'كل الفترات' : periodShort(p)) + '</div>' +
+  h += '<div class="hero slim"><div class="lbl">صافي الربح · ' + (p.all ? 'كل الفترات' : periodShort(p)) + '</div>' +
     '<div class="big"><span class="num">' + money(c.net) + '</span><small>ج.م</small></div>' +
     '<div class="foot"><span class="badge"><span class="num">' + int(c.invCount) + '</span> فاتورة</span>' +
     '<span>هامش <span class="num">' + pct(c.sales ? c.net / c.sales : 0) + '</span></span></div></div>';
@@ -837,7 +882,7 @@ function renderReports() {
   h += '</div>';
   }
   var undE = undatedExpenses();
-  if (undE.length && !p.all) {
+  if (undE.length && !p.all && !c.undatedExp) {
     var undT = undE.reduce(function (s, e) { return s + expAmt(e); }, 0);
     h += '<div class="sec"><h2>نثريات غير مؤرخة</h2><span class="sub">' + money(undT) + ' ج.م</span></div><div class="card tight">';
     undE.forEach(function (e) {
@@ -888,7 +933,7 @@ function refreshClosing() {
   if (dl) dl.className = 'diff ' + diffCls;
   var hb = document.getElementById('herodiff');
   if (hb) { hb.className = 'badge ' + diffCls; hb.textContent = diffCls === 'ok' ? 'مطابق' : (diffCls === 'short' ? 'عجز ' + money(-c.diff) : 'زيادة ' + money(c.diff)); }
-  var cl = closingOf(p.key);
+  var cl = closingOf(closeKeyOf(p));
   (cl.carried || []).forEach(function (x, i) { set('cfoot-' + i, money(num(x.qty) * num(x.price))); });
 }
 
@@ -962,11 +1007,71 @@ function saveExpense() {
   db.expenses.push({ id: nextExpNo(), date: date, cat: cat, desc: desc, qty: qty === '' ? null : num(qty), amount: num(amt), note: '' });
   persist(); closeSheet(); render(); toast('تم حفظ القيد');
 }
+function rangePreview(start, end) {
+  if (!isDate(start) || !isDate(end)) return 'اختار التاريخين';
+  if (start > end) return '<span class="bad">تاريخ البداية بعد النهاية</span>';
+  var invs = db.invoices.filter(function (i) { return i.date && i.date >= start && i.date <= end; });
+  var outN = db.invoices.filter(function (i) { return i.date && (i.date < start || i.date > end); }).length;
+  var a = agg(allLines(invs));
+  return 'جوه المدى <b class="num">' + int(invs.length) + '</b> فاتورة — مبيعات <b class="num">' + money(a.sales) + '</b>' +
+    (outN ? '<br><b class="num">' + int(outN) + '</b> فاتورة برّه المدى' : '') +
+    (undatedInvoices().length ? '<br><b class="num">' + int(undatedInvoices().length) + '</b> فاتورة غير مؤرخة هتتضم' : '') +
+    (undatedExpenses().length ? '<br><b class="num">' + int(undatedExpenses().length) + '</b> نثريات غير مؤرخة هتتضم' : '');
+}
+function openRangeSheet() {
+  var cr = customRange(), cur = viewPeriod();
+  var start = cr ? cr.start : (cur.all ? currentPeriod().start : cur.start);
+  var end = cr ? cr.end : (cur.all ? todayISO() : cur.end);
+  var h = '<div class="sheet-h"><h3>الفترة</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>';
+  h += '<div class="card" style="margin-bottom:12px">' +
+    '<div class="card-h"><h3>فترة مخصصة</h3>' + (cr ? '<span class="tag">شغالة</span>' : '<span class="tag u">مش مفعّلة</span>') + '</div>' +
+    '<div class="g2">' +
+      '<div class="field"><label>من</label><input class="inp" type="date" id="r-start" value="' + start + '"></div>' +
+      '<div class="field"><label>لـ</label><input class="inp" type="date" id="r-end" value="' + end + '"></div>' +
+    '</div>' +
+    '<div class="rprev" id="r-prev">' + rangePreview(start, end) + '</div>' +
+    '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-act="applyRange">تطبيق الفترة</button>' +
+      (cr ? '<button class="btn sec" data-act="clearRange">رجوع للفترات 18 ← 18</button>' : '') + '</div>' +
+    '<div class="note" style="margin:12px 0 0">التاريخين داخلين في الحساب. الفترة المخصصة بتتحسب على المدى ده بالظبط، والفترات الافتراضية (18 ← 18) بتفضل زي ما هي لما تلغيها.</div>' +
+    '</div>';
+  h += '<div class="card"><div class="kv"><span class="k">بتشوف دلوقتي</span><span class="v">' + (cur.all ? 'كل الفترات' : periodLong(cur)) + '</span></div>' +
+    '<div class="kv"><span class="k">الفترة الافتراضية</span><span class="v">' + periodLong(currentPeriod()) + '</span></div></div>';
+  openSheet(h);
+}
+function applyRange(start, end) {
+  if (!isDate(start) || !isDate(end)) { toast('اختار التاريخين'); return; }
+  if (start > end) { toast('تاريخ البداية بعد النهاية'); return; }
+  db.settings.range = { start: start, end: end };
+  db.settings.rangeMigrated = true;
+  persist(); view.all = false; view.key = currentPeriod().key; closeSheet(); render();
+  window.scrollTo(0, 0);
+  toast('الفترة: ' + dmy(start, true) + ' — ' + dmy(end, true));
+}
+function clearCustomRange() {
+  db.settings.range = null; db.settings.rangeMigrated = true;
+  persist(); view.all = false; view.key = currentPeriod().key; closeSheet(); render();
+  window.scrollTo(0, 0);
+  toast('رجعت للفترات 18 ← 18');
+}
+function renderRangeBar() {
+  var wm = $('#wordmark'), s = $('#wms');
+  if (!wm || !s) return;
+  var p = viewPeriod();
+  if (p.all) { wm.classList.add('rng'); s.textContent = 'كل الفترات'; return; }
+  wm.classList.toggle('rng', !!p.custom);
+  s.textContent = periodShort(p);
+}
+
 function openSettings() {
   openSheet('<div class="sheet-h"><h3>الإعدادات</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
     '<div class="card" style="margin-bottom:12px">' +
       '<div class="field"><label>يوم بداية الفترة</label><input class="inp num" inputmode="numeric" id="s-start" value="' + startDay() + '"></div>' +
       '<div class="note" style="margin:10px 0 0">الفترة بتبدأ يوم <b>' + startDay() + '</b> من الشهر وتخلص يوم <b>' + (startDay() - 1) + '</b> من الشهر اللي بعده.</div>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
+      '<div class="card-h"><h3>الفترة</h3>' + (customRange() ? '<span class="tag">مخصصة</span>' : '<span class="tag u">18 ← 18</span>') + '</div>' +
+      '<div class="kv"><span class="k">المدى</span><span class="v">' + (customRange() ? periodLong(customRange()) : 'الفترات الافتراضية') + '</span></div>' +
+      '<button class="btn sec block" data-act="rangeSheet" style="margin-top:10px">تحديد فترة مخصصة</button>' +
     '</div>' +
     '<div class="card" style="margin-bottom:12px">' +
       '<div class="kv"><span class="k">الفواتير</span><span class="v num">' + db.invoices.length + '</span></div>' +
@@ -1028,6 +1133,7 @@ function go(s) {
   window.scrollTo(0, 0);
 }
 function render() {
+  renderRangeBar();
   if (screen === 'dash') renderDash();
   else if (screen === 'invoices') renderInvoices();
   else if (screen === 'entry') renderEntry();
@@ -1054,6 +1160,9 @@ document.addEventListener('click', function (e) {
   if (act === 'periodPrev') { shiftPeriod(-1); return; }
   if (act === 'periodNext') { shiftPeriod(1); return; }
   if (act === 'allPeriods') { view.all = !view.all; render(); window.scrollTo(0, 0); return; }
+  if (act === 'rangeSheet') { openRangeSheet(); return; }
+  if (act === 'applyRange') { applyRange(($('#r-start') || {}).value, ($('#r-end') || {}).value); return; }
+  if (act === 'clearRange') { clearCustomRange(); return; }
 
   if (act === 'addLine') {
     draft.lines.push(emptyLine()); renderEntry();
@@ -1094,12 +1203,12 @@ document.addEventListener('click', function (e) {
 
   if (act === 'addCarried') {
     var p = viewPeriod();
-    if (!p.all) { closingOf(p.key).carried.push({ name: '', qty: '', price: '' }); persist(); renderClosing(); }
+    if (!p.all) { closingOf(closeKeyOf(p)).carried.push({ name: '', qty: '', price: '' }); persist(); renderClosing(); }
     return;
   }
   if (act === 'delCarried') {
     var pp = viewPeriod();
-    if (!pp.all) { closingOf(pp.key).carried.splice(+b.dataset.i, 1); persist(); renderClosing(); }
+    if (!pp.all) { closingOf(closeKeyOf(pp)).carried.splice(+b.dataset.i, 1); persist(); renderClosing(); }
     return;
   }
 
@@ -1183,7 +1292,7 @@ document.addEventListener('input', function (e) {
   if (el.hasAttribute && el.hasAttribute('data-cls')) {
     var p = viewPeriod();
     if (p.all) return;
-    var c = closingOf(p.key);
+    var c = closingOf(closeKeyOf(p));
     c[el.dataset.cls] = el.value;
     persist(); refreshClosing(); return;
   }
@@ -1191,7 +1300,7 @@ document.addEventListener('input', function (e) {
   if (el.hasAttribute && el.hasAttribute('data-cb')) {
     var pp = viewPeriod();
     if (pp.all) return;
-    var items = closingOf(pp.key).carried, k = +el.dataset.i;
+    var items = closingOf(closeKeyOf(pp)).carried, k = +el.dataset.i;
     if (!items[k]) return;
     items[k][el.dataset.cb] = el.value;
     persist(); refreshClosing(); return;
@@ -1215,6 +1324,11 @@ document.addEventListener('change', function (e) {
     r.readAsText(file);
     return;
   }
+  if (el.id === 'r-start' || el.id === 'r-end') {
+    var pv = $('#r-prev');
+    if (pv) pv.innerHTML = rangePreview(($('#r-start') || {}).value, ($('#r-end') || {}).value);
+    return;
+  }
   if (el.id === 's-start') {
     var v = parseInt(el.value, 10);
     if (v >= 1 && v <= 28) {
@@ -1228,14 +1342,14 @@ document.addEventListener('change', function (e) {
   if (el.hasAttribute && el.hasAttribute('data-cls')) {
     var p = viewPeriod();
     if (p.all) return;
-    var c = closingOf(p.key);
+    var c = closingOf(closeKeyOf(p));
     c[el.dataset.cls] = (el.type === 'checkbox') ? el.checked : el.value;
     persist(); refreshClosing(); return;
   }
   if (el.hasAttribute && el.hasAttribute('data-cb')) {
     var pp = viewPeriod();
     if (pp.all) return;
-    var items = closingOf(pp.key).carried, k = +el.dataset.i;
+    var items = closingOf(closeKeyOf(pp)).carried, k = +el.dataset.i;
     if (items[k]) { items[k][el.dataset.cb] = el.value; persist(); refreshClosing(); }
     return;
   }

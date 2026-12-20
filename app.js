@@ -121,6 +121,18 @@ function closeKeyOf(p) {
   var std = periodOfDate(p.start);
   return (std && std.key === p.start) ? p.start : rangeKey(p);
 }
+function undNoteHTML(c) {
+  var ui = c.undatedInv ? undatedInvoices() : [];
+  var ue = c.undatedExp ? undatedExpenses() : [];
+  if (!ui.length && !ue.length) return '';
+  var parts = [];
+  if (ui.length) {
+    var us = agg(allLines(ui));
+    parts.push(int(ui.length) + ' فاتورة غير مؤرخة (مبيعات <b class="num">' + money(us.sales) + '</b> — شراء <b class="num">' + money(us.purch) + '</b>)');
+  }
+  if (ue.length) parts.push(int(ue.length) + ' نثريات غير مؤرخة (<b class="num">' + money(ue.reduce(function (s, e) { return s + expAmt(e); }, 0)) + '</b>)');
+  return '<div class="note">الأرقام دي ضامّة ' + parts.join(' و') + '، عشان الإجمالي يطابق ملفه. <b>مفيش أي تاريخ اتغيّر.</b></div>';
+}
 function periodShort(p) {
   var y1 = p.start.slice(0, 4), y2 = p.end.slice(0, 4);
   return dmy(p.start, y1 !== y2) + ' — ' + dmy(p.end, true);
@@ -390,7 +402,7 @@ function pnHTML(p) {
     '<button class="pnc" data-act="rangeSheet">' +
     '<b>' + (p.all ? 'كل الفترات' : periodShort(p)) + '</b>' +
     (p.all ? '<span>من أول قيد لحد النهاردة</span>'
-      : cu ? '<span class="rtag">فترة مخصصة</span>'
+      : cu ? '<span class="rtag">عرض تجريبي</span>'
       : '<span>' + (p.key === currentPeriod().key ? 'الفترة الحالية' : 'عرض فترة سابقة') + '</span>') +
     '</button>' +
     (cu
@@ -426,6 +438,8 @@ function renderDash() {
       '<div><i>هامش البضاعة</i><b class="num">' + pct(c.gm) + '</b></div>' +
     '</div>' +
     '</div>';
+
+  h += undNoteHTML(c);
 
   h += '<div class="sec"><h2>المصادر</h2><span class="sub">مبيعات وربح</span></div><div class="card srcs">';
   SRC_ORDER.forEach(function (k) {
@@ -749,6 +763,9 @@ function renderClosing() {
     return;
   }
 
+  if (p.custom) {
+    h += '<div class="note">عرض تجريبي بيجمع كل الأرقام مع بعض. الفترة المحاسبية الحقيقية هي <b>' + startDay() + ' ← ' + (startDay() - 1) + '</b> من الشهر اللي بعده، والتقفيل هنا بيتسجل على المدى ده لوحده.</div>';
+  }
   var diffCls = Math.abs(c.diff) < 0.005 ? 'ok' : (c.diff < 0 ? 'short' : 'over');
   var diffTxt = Math.abs(c.diff) < 0.005 ? 'مطابق' : (c.diff < 0 ? 'عجز ' + money(-c.diff) : 'زيادة ' + money(c.diff));
 
@@ -857,6 +874,8 @@ function renderReports() {
     it('هامش البضاعة', '<span class="num">' + pct(c.gm) + '</span>') +
     it('متوسط الفاتورة', '<span class="num">' + money(c.invCount ? c.sales / c.invCount : 0) + '</span>') +
     '</div>';
+
+  h += undNoteHTML(c);
 
   h += '<div class="btnrow no-print"><button class="btn sec" data-act="exportCsv">' + ICON.dl + ' تصدير CSV</button><button class="btn sec" data-act="print">' + ICON.print + ' طباعة</button></div>';
 
@@ -1024,7 +1043,7 @@ function openRangeSheet() {
   var end = cr ? cr.end : (cur.all ? todayISO() : cur.end);
   var h = '<div class="sheet-h"><h3>الفترة</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>';
   h += '<div class="card" style="margin-bottom:12px">' +
-    '<div class="card-h"><h3>فترة مخصصة</h3>' + (cr ? '<span class="tag">شغالة</span>' : '<span class="tag u">مش مفعّلة</span>') + '</div>' +
+    '<div class="card-h"><h3>فترة مخصصة — عرض تجريبي</h3>' + (cr ? '<span class="tag">شغالة</span>' : '<span class="tag u">مش مفعّلة</span>') + '</div>' +
     '<div class="g2">' +
       '<div class="field"><label>من</label><input class="inp" type="date" id="r-start" value="' + start + '"></div>' +
       '<div class="field"><label>لـ</label><input class="inp" type="date" id="r-end" value="' + end + '"></div>' +
@@ -1032,7 +1051,7 @@ function openRangeSheet() {
     '<div class="rprev" id="r-prev">' + rangePreview(start, end) + '</div>' +
     '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-act="applyRange">تطبيق الفترة</button>' +
       (cr ? '<button class="btn sec" data-act="clearRange">رجوع للفترات 18 ← 18</button>' : '') + '</div>' +
-    '<div class="note" style="margin:12px 0 0">التاريخين داخلين في الحساب. الفترة المخصصة بتتحسب على المدى ده بالظبط، والفترات الافتراضية (18 ← 18) بتفضل زي ما هي لما تلغيها.</div>' +
+    '<div class="note" style="margin:12px 0 0">دي فترة عرض مؤقتة عشان تشوف كل الأرقام مع بعض. <b>الفترة المحاسبية الحقيقية هي ' + startDay() + ' ← ' + (startDay() - 1) + '</b>، والمدى ده مش بيغيّرها ومش بيغيّر أي تاريخ فاتورة. التاريخين داخلين في الحساب.</div>' +
     '</div>';
   h += '<div class="card"><div class="kv"><span class="k">بتشوف دلوقتي</span><span class="v">' + (cur.all ? 'كل الفترات' : periodLong(cur)) + '</span></div>' +
     '<div class="kv"><span class="k">الفترة الافتراضية</span><span class="v">' + periodLong(currentPeriod()) + '</span></div></div>';

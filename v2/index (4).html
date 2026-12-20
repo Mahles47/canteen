@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الكانتين — فواتير وأرباح</title>
+<meta name="theme-color" content="#f7f5f0">
+<meta name="description" content="إدارة الكانتين: فواتير وبوفيه ومصنعات، نثريات، تقفيل الفترة وصافي الربح.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="الكانتين">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hdr">
+  <div class="mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>
+  </div>
+  <button class="wordmark" id="wordmark" data-act="rangeSheet" aria-label="الفترة">
+    <b>الكانتين</b><span id="wms">فواتير وأرباح</span>
+  </button>
+  <button class="iconbtn" id="btnSettings" data-act="settings" aria-label="الإعدادات">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.1 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<main class="wrap">
+  <section id="screen-dash" class="screen"></section>
+  <section id="screen-invoices" class="screen"></section>
+  <section id="screen-entry" class="screen"></section>
+  <section id="screen-expenses" class="screen"></section>
+  <section id="screen-closing" class="screen"></section>
+  <section id="screen-reports" class="screen"></section>
+</main>
+
+<nav class="tabbar">
+  <button class="tab" data-act="go" data-screen="dash">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5V11M10 19.5V5M16 19.5v-6M21.5 19.5h-19"/></svg><span>الرئيسية</span>
+  </button>
+  <button class="tab" data-act="go" data-screen="invoices">
+    <svg viewBox="0 0 24 24"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M12 8.5v6M9 11.5h6"/></svg><span>الفواتير</span>
+  </button>
+  <button class="tab" data-act="go" data-screen="expenses">
+    <svg viewBox="0 0 24 24"><path d="M3.5 7.5h17v12h-17z"/><path d="M3.5 7.5 5.5 4h13l2 3.5"/><circle cx="12" cy="13.5" r="2.3"/></svg><span>النثريات</span>
+  </button>
+  <button class="tab" data-act="go" data-screen="closing">
+    <svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12"/><path d="M4 8h6l-3 6a3 3 0 0 0 6 0L10 8"/><path d="M14 8h6l-3 6a3 3 0 0 0 6 0l-3-6"/></svg><span>التقفيل</span>
+  </button>
+  <button class="tab" data-act="go" data-screen="reports">
+    <svg viewBox="0 0 24 24"><path d="M5 3.5h9.5L19 8v12.5H5z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h3"/></svg><span>التقارير</span>
+  </button>
+</nav>
+
+<div id="modal" class="backdrop hidden"></div>
+<div id="toast"></div>
+<datalist id="itemsList"></datalist>
+
+<script src="seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

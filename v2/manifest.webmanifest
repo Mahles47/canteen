@@ -1,0 +1,19 @@
+{
+  "name": "الكانتين — فواتير وأرباح",
+  "short_name": "الكانتين",
+  "description": "فواتير وبوفيه ومصنعات، نثريات، تقفيل الفترة وصافي الربح.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/canteen/v2/",
+  "scope": "/canteen/v2/",
+  "id": "/canteen/v2/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f5f0",
+  "theme_color": "#0b5c48",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

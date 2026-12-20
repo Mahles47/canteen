@@ -538,7 +538,7 @@ function lineHTML(l, i) {
   var total = num(l.qty) * num(l.price);
   return '<div class="line' + (raw ? ' raw' : '') + '" data-line="' + i + '">' +
     '<div class="line-h"><div class="no">' + (i + 1) + '</div>' +
-    '<button class="mini' + (raw ? ' on' : '') + '" data-act="toggleRaw" data-i="' + i + '">خام</button>' +
+    '<button class="mini' + (raw ? ' on' : '') + '" data-act="toggleRaw" data-i="' + i + '">' + (raw ? 'مكوّن خام ✓' : 'مكوّن خام') + '</button>' +
     '<button class="del" data-act="delLine" data-i="' + i + '" aria-label="حذف">' + ICON.trash + '</button></div>' +
     '<div class="field"><input class="inp" data-bind="item" data-i="' + i + '" value="' + esc(l.item) + '" placeholder="الصنف" list="itemsList" autocomplete="off"></div>' +
     '<div class="g2" style="margin-top:8px">' +

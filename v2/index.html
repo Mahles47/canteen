@@ -831,6 +831,15 @@ html[data-theme="dark"] .diff.ok{background:var(--emerald-soft);color:#5fd0ae}
 html[data-theme="dark"] .diff.short{background:var(--danger-soft);color:#f0a79c}
 html[data-theme="dark"] .diff.over{background:var(--brass-soft);color:#e6cd97}
 
+/* ===== v38: two tall cards on the dashboard ===== */
+.dcards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
+.dcard{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-card);box-shadow:var(--sh-card);padding:12px 13px 8px;display:flex;flex-direction:column}
+.dcard .dch{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line-2)}
+.dcard .drow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 0;font-size:12.5px}
+.dcard .drow .k{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcard .drow b{font-weight:600;font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dcard .drow b.pos{color:var(--emerald)}
+
 </style>
 </head>
 <body>
@@ -912,7 +921,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v37';
+var BUILD = 'v38';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -1079,7 +1088,7 @@ function periodKeysWithData() {
 
 /* ---------- storage ---------- */
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function blankDb() { return { v: 3, settings: { startDay: DEF_START, range: null, rangeMigrated: false }, invoices: [], expenses: [], closings: {}, sealed: [], sellers: [], credits: [], collections: [], shifts: [], syncAt: '', opening: null, stocktake: {} }; }
+function blankDb() { return { v: 3, settings: { startDay: DEF_START, range: null, rangeMigrated: false }, invoices: [], expenses: [], closings: {}, sealed: [], sellers: [], credits: [], collections: [], shifts: [], sales: [], syncAt: '', opening: null, stocktake: {} }; }
 function migrate(d) {
   var out = blankDb();
   if (!d || typeof d !== 'object') return out;
@@ -1126,6 +1135,9 @@ function migrate(d) {
   out.syncAt = typeof d.syncAt === 'string' ? d.syncAt : '';
   out.catalogSig = typeof d.catalogSig === 'string' ? d.catalogSig : '';
   out.stocktake = (d.stocktake && typeof d.stocktake === 'object') ? d.stocktake : {};
+  out.sales = (Array.isArray(d.sales) ? d.sales : []).map(function (x) {
+    return { srcId: x.srcId || null, ts: x.ts || 0, date: x.date || null, item: x.item || '', qty: num(x.qty), price: num(x.price), cost: num(x.cost), pay: x.pay === 'credit' ? 'credit' : 'cash', customer: x.customer || '', seller: x.seller || '', sellerPhone: x.sellerPhone || '' };
+  });
   Object.keys(out.closings).forEach(function (k) {
     var c = out.closings[k] || {};
     out.closings[k] = { cash: c.cash === undefined ? '' : c.cash, credit: c.credit === undefined ? '' : c.credit, carried: Array.isArray(c.carried) ? c.carried : [], undated: !!c.undated, undatedInv: !!c.undatedInv };
@@ -1236,6 +1248,16 @@ function expIn(p) {
   if (!p || p.all) return db.expenses.slice();
   return db.expenses.filter(function (e) { return e.date && e.date >= p.start && e.date <= p.end; });
 }
+function salesIn(p) {
+  var list = db.sales || [];
+  if (!p || p.all) return list.slice();
+  return list.filter(function (x) { return x.date && x.date >= p.start && x.date <= p.end; });
+}
+function soldStats(p) {
+  var list = salesIn(p), value = 0, cost = 0, pieces = 0;
+  list.forEach(function (x) { value += num(x.qty) * num(x.price); cost += num(x.qty) * num(x.cost); pieces += num(x.qty); });
+  return { list: list, value: value, cost: cost, profit: value - cost, pieces: pieces, count: list.length, margin: value ? (value - cost) / value : 0 };
+}
 function undatedInvoices() { return db.invoices.filter(function (i) { return !i.date; }); }
 function undatedExpenses() { return db.expenses.filter(function (e) { return !e.date; }); }
 
@@ -1266,6 +1288,13 @@ function periodCalc(p) {
     pieces: st.grocery.pieces + st.buffet.pieces + st.made.pieces,
     gm: sales ? profit / sales : 0
   };
+  var sold = soldStats(p);
+  out.sold = sold;
+  out.soldValue = sold.value;
+  out.soldCost = sold.cost;
+  out.soldProfit = sold.profit;
+  out.remain = sales - sold.value;
+  out.netReal = sold.profit - expTotal;
   var seal = sealedCovering(p);
   if (seal && seal.snap) {
     ['sales', 'profit', 'expTotal', 'nath', 'waste', 'opening', 'closeStock', 'cash', 'credit', 'worked', 'received', 'diff', 'net', 'invCount', 'pieces', 'gm'].forEach(function (k) {
@@ -1376,27 +1405,32 @@ function pnHTML(p) {
 }
 
 /* ---------- dashboard ---------- */
+function dcard(title, rows) {
+  var h = '<div class="dcard"><div class="dch">' + title + '</div>';
+  rows.forEach(function (r) {
+    h += '<div class="drow"><span class="k">' + r[0] + '</span><b class="num' + (r[2] ? ' ' + r[2] : '') + '">' + money(r[1]) + '</b></div>';
+  });
+  return h + '</div>';
+}
 function renderDash() {
   var p = viewPeriod(), c = periodCalc(p);
+  var purch = c.st.grocery.cost + c.st.buffet.cost + c.st.made.cost;
   var h = '';
-  /* الفترة مكتوبة في الهيدر بس — مفيش سطر تاني ليها هنا */
 
   h += '<div class="hero slim"><div class="lbl">صافي الربح</div>' +
-    '<div class="big"><span class="num">' + money(c.net) + '</span><small>ج.م</small></div>' +
-    '<div class="foot"><span class="badge">هامش <span class="num">' + pct(c.sales ? c.net / c.sales : 0) + '</span></span>' +
-    '<span>بعد خصم <span class="num">' + money(c.expTotal) + '</span>' + (c.closeStock ? ' و<span class="num">' + money(c.closeStock) + '</span> بضاعة' : '') + '</span></div></div>';
+    '<div class="big"><span class="num">' + money(c.netReal) + '</span><small>ج.م</small></div>' +
+    '<div class="foot"><span class="badge">هامش <span class="num">' + pct(c.soldValue ? c.netReal / c.soldValue : 0) + '</span></span>' +
+    '<span>بطريقة الفواتير <span class="num">' + money(c.net) + '</span></span></div></div>';
 
-  h += '<div class="mgrid">' +
-    '<div class="mcell"><i>المبيعات</i><b class="num">' + money(c.sales) + '</b></div>' +
-    '<div class="mcell"><i>المشتريات</i><b class="num">' + money(c.st.grocery.cost + c.st.buffet.cost + c.st.made.cost) + '</b></div>' +
-    '<div class="mcell"><i>ربح البضاعة</i><b class="num pos">' + money(c.profit) + '</b></div>' +
-    '<div class="mcell"><i>النثريات والتوالف</i><b class="num">' + money(c.expTotal) + '</b></div>' +
+  h += '<div class="dcards">' +
+    dcard('كل الأصناف', [['سعر الشراء', purch], ['سعر البيع', c.sales], ['الربح', c.profit, 'pos']]) +
+    dcard('المبيعات', [['اتباع', c.soldValue], ['متبقي', c.remain]]) +
     '</div>';
 
   h += '<div class="strip three">' +
     it('فواتير', '<span class="num">' + int(c.invCount) + '</span>') +
     it('قطع', '<span class="num">' + int(c.pieces) + '</span>') +
-    it('هامش البضاعة', '<span class="num">' + pct(c.gm) + '</span>') +
+    it('نثريات وتوالف', '<span class="num">' + money(c.expTotal) + '</span>') +
     '</div>';
 
   h += undNoteHTML(c);
@@ -1779,13 +1813,15 @@ function stocktakeData(p) {
     if (pc) (pc.carried || []).forEach(function (x) { var r = touch(x.name, x.price); if (r) r.opening += num(x.qty); });
   }
   invIn(p).forEach(function (inv) {
-    var sellerSale = !!inv.seller;
     (inv.lines || []).forEach(function (l) {
       if (l.type === RAW) return;
       var r = touch((l.item || '').trim(), l.price);
-      if (!r) return;
-      if (sellerSale) r.sold += num(l.qty); else r.received += num(l.qty);
+      if (r) r.received += num(l.qty);
     });
+  });
+  salesIn(p).forEach(function (x) {
+    var r = touch(x.item, x.price);
+    if (r) r.sold += num(x.qty);
   });
   var key = p.all ? 'all' : closeKeyOf(p);
   var saved = (db.stocktake && db.stocktake[key] && db.stocktake[key].rows) || {};
@@ -1862,21 +1898,21 @@ function renderClosing() {
 
   if (sealRec) h += '<div class="note">الفترة دي <b>مقفولة</b> يوم ' + dmy(sealRec.at, true) + '. أرقامها محفوظة ومش بتتعدل، وبتفضل زي ما هي في التقارير.</div>';
 
-  h += '<div class="hero"><div class="lbl">صافي الربح · ' + periodShort(p) + '</div>' +
-    '<div class="big"><span class="num" id="hero-net">' + money(c.net) + '</span><small>ج.م</small></div>' +
+  h += '<div class="hero"><div class="lbl">صافي الربح المحقق · ' + periodShort(p) + '</div>' +
+    '<div class="big"><span class="num" id="hero-net">' + money(c.netReal) + '</span><small>ج.م</small></div>' +
     '<div class="foot"><span class="badge ' + diffCls + '" id="herodiff">' + diffTxt + '</span>' +
-    '<span>ربح البضاعة <span class="num">' + money(c.profit) + '</span></span></div></div>';
+    '<span>بطريقة الفواتير <span class="num">' + money(c.net) + '</span></span></div></div>';
 
   h += '<div class="sec"><h2>الميزان</h2></div>';
   h += '<div class="card bal"><div class="cols">' +
-    '<div class="col"><div class="ch">اللي اشتغل</div>' +
+    '<div class="col"><div class="ch">اللي خرج من المحل</div>' +
       '<button class="brow asbtn" data-act="openingSheet"><span class="k">بضاعة أول المدة' + (openingFromManual(p) ? ' <span class="tag">افتتاحي</span>' : '') + '</span><b class="num">' + money(c.opening) + '</b></button>' +
       brow('فواتير', c.st.grocery.sales) +
       brow('بوفيه', c.st.buffet.sales) +
       brow('مصنعات', c.st.made.sales) +
       '<div class="ctot"><span>الإجمالي</span><b class="num" id="bal-worked">' + money(c.worked) + '</b></div>' +
     '</div>' +
-    '<div class="col"><div class="ch">اللي هتستلمه</div>' +
+    '<div class="col"><div class="ch">اللي في إيدك</div>' +
       brow('نقدي', c.cash) +
       brow('آجل', c.credit) +
       brow('نثريات', c.nath) +
@@ -1898,7 +1934,14 @@ function renderClosing() {
     '<div class="etot"><span>صافي الربح</span><b class="num" id="eq-net">' + money(c.net) + '</b></div>' +
     '</div>';
 
-  h += '<div class="sec"><h2>اللي في الدرج</h2></div><div class="card">' +
+  h += '<div class="sec"><h2>الربح المحقق</h2><span class="sub">من اللي اتباع فعلًا</span></div><div class="card eq">' +
+    erow('مبيعات فعلية', c.soldValue, '+') +
+    erow('تكلفة اللي اتباع', c.soldCost, '-') +
+    erow('الربح المحقق', c.soldProfit, '+') +
+    erow('النثريات والتوالف', c.expTotal, '-') +
+    '<div class="etot"><span>صافي الربح المحقق</span><b class="num">' + money(c.netReal) + '</b></div>' +
+    '<div class="note" style="margin:12px 0 0">طريقة الفواتير (زي الأول): <b class="num">' + money(c.net) + '</b> — بتحسب ربح كل فاتورة وقت الشراء وتخصم بضاعة آخر المدة.</div></div>' +
+    '<div class="sec"><h2>اللي في الدرج</h2></div><div class="card">' +
     '<div class="invhead">' +
       '<div class="field"><label>نقدي</label><input class="inp num" inputmode="decimal" data-cls="cash" value="' + esc(closing.cash) + '" placeholder="0"' + ro + '></div>' +
       '<div class="field"><label>آجل (لسه هيتلم)</label><input class="inp num" inputmode="decimal" data-cls="credit" value="' + esc(closing.credit) + '" placeholder="0"' + ro + '></div>' +
@@ -1962,12 +2005,12 @@ function sellerListIn(p) {
     return r;
   }
   (db.sellers || []).forEach(function (s) { touch(s.name, s.phone); });
-  invIn(p).forEach(function (inv) {
-    if (!inv.seller) return;
-    var r = touch(inv.seller, inv.sellerPhone); if (!r) return;
-    var a = agg(inv.lines);
-    r.sales += a.sales; r.pieces += a.pieces; r.count++;
-    if (inv.pay === 'credit') r.credit += a.sales; else r.cash += a.sales;
+  salesIn(p).forEach(function (x) {
+    if (!x.seller) return;
+    var r = touch(x.seller, x.sellerPhone); if (!r) return;
+    var v = num(x.qty) * num(x.price);
+    r.sales += v; r.pieces += num(x.qty); r.count++;
+    if (x.pay === 'credit') r.credit += v; else r.cash += v;
   });
   (db.credits || []).forEach(function (c) {
     if (!c.seller) return;
@@ -1988,17 +2031,14 @@ function sellerListIn(p) {
 }
 function sellerDayText(name) {
   var t = todayISO();
-  var invs = (db.invoices || []).filter(function (i) { return i.seller === name && i.date === t; });
-  var cash = 0, credit = 0, pieces = 0, count = invs.length, items = new Map();
-  invs.forEach(function (inv) {
-    var a = agg(inv.lines);
-    pieces += a.pieces;
-    if (inv.pay === 'credit') credit += a.sales; else cash += a.sales;
-    (inv.lines || []).forEach(function (l) {
-      if (l.type === RAW) return;
-      var n = (l.item || '').trim(); if (!n) return;
-      items.set(n, (items.get(n) || 0) + num(l.qty));
-    });
+  var rows = (db.sales || []).filter(function (x) { return x.seller === name && x.date === t; });
+  var cash = 0, credit = 0, pieces = 0, count = rows.length, items = new Map();
+  rows.forEach(function (x) {
+    var v = num(x.qty) * num(x.price);
+    pieces += num(x.qty);
+    if (x.pay === 'credit') credit += v; else cash += v;
+    var n = (x.item || '').trim();
+    if (n) items.set(n, (items.get(n) || 0) + num(x.qty));
   });
   var col = (db.collections || []).filter(function (c) { return c.seller === name && c.date === t; })
     .reduce(function (a, c) { return a + num(c.amount); }, 0);
@@ -2049,18 +2089,17 @@ function openSellerReport(name) {
     });
     h += '<div class="sec" style="margin:16px 4px 8px"><h2>الورديات</h2></div><div class="card tight">' + shb + '</div>';
   }
-  var invs = invIn(p).filter(function (i) { return i.seller === name; })
+  var invs = salesIn(p).filter(function (x) { return x.seller === name; })
     .sort(function (a, b) { return String(b.date || '') < String(a.date || '') ? -1 : 1; }).slice(0, 8);
   h += '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-act="sellerDay" data-name="' + esc(name) + '">تقرير اليوم</button>' +
     '<button class="btn sec" data-act="sellerDayCopy" data-name="' + esc(name) + '">انسخ التقرير</button></div>';
   if (invs.length) {
     var ib2 = '';
-    invs.forEach(function (inv) {
-      var a = agg(inv.lines);
+    invs.forEach(function (x) {
       ib2 += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
-        '<div class="t">' + esc(inv.lines[0] && inv.lines[0].item ? inv.lines[0].item : inv.id) + (inv.pay === 'credit' ? ' <span class="tag w">تقريشة</span>' : '') + '</div>' +
-        '<div class="s">' + (inv.date ? fmtDate(inv.date) : UNDATED) + (inv.customer ? ' · ' + esc(inv.customer) : '') + '</div></div>' +
-        '<div class="amt"><span class="num">' + money(a.sales) + '</span></div></div>';
+        '<div class="t">' + esc(x.item || '') + (x.pay === 'credit' ? ' <span class="tag w">تقريشة</span>' : '') + '</div>' +
+        '<div class="s">' + (x.date ? fmtDate(x.date) : UNDATED) + ' × <span class="num">' + int(x.qty) + '</span>' + (x.customer ? ' · ' + esc(x.customer) : '') + '</div></div>' +
+        '<div class="amt"><span class="num">' + money(num(x.qty) * num(x.price)) + '</span></div></div>';
     });
     h += '<div class="sec" style="margin:16px 4px 8px"><h2>آخر الحركة</h2></div><div class="card tight">' + ib2 + '</div>';
   }
@@ -3456,26 +3495,20 @@ function mergeSellerPayload(p) {
   db.credits = db.credits || [];
   db.collections = db.collections || [];
   db.shifts = db.shifts || [];
-  var seenInvoice = {};
-  db.invoices.forEach(function (inv) { if (inv.srcId) seenInvoice[inv.srcId] = 1; });
+  db.sales = db.sales || [];
+  var seenSale = {};
+  db.sales.forEach(function (x) { if (x.srcId) seenSale[x.srcId] = 1; });
 
   (p.s || []).forEach(function (row) {
     var id = row[0];
-    if (seenInvoice[id]) { out.dup++; return; }
-    var inv = {
-      id: 'ب-' + String(id).slice(-6),
-      srcId: id,
-      date: row[2] || null,
-      source: 'grocery',
-      seller: sellerName,
-      sellerPhone: phone,
-      pay: row[7] === 'c' ? 'credit' : 'cash',
-      customer: row[8] || '',
-      note: '',
-      lines: [{ item: row[3], type: T_DIRECT, cost: num(row[6]), qty: num(row[4]), price: num(row[5]), note: '' }]
-    };
-    db.invoices.push(inv);
-    seenInvoice[id] = 1;
+    if (seenSale[id]) { out.dup++; return; }
+    db.sales.push({
+      srcId: id, ts: row[1] || 0, date: row[2] || null, item: row[3] || '',
+      qty: num(row[4]), price: num(row[5]), cost: num(row[6]),
+      pay: row[7] === 'c' ? 'credit' : 'cash', customer: row[8] || '',
+      seller: sellerName, sellerPhone: phone
+    });
+    seenSale[id] = 1;
     out.sales++;
   });
   var seenCredit = {};

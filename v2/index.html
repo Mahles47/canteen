@@ -950,7 +950,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v47';
+var BUILD = 'v48';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2997,6 +2997,18 @@ document.addEventListener('click', function (e) {
     try { navigator.clipboard.writeText(b.dataset.code); toast('اتنسخ'); } catch (e) { toast(b.dataset.code); }
     return;
   }
+  if (act === 'newCode') {
+    var sc = (db.sellers || []).filter(function (x) { return x.id === b.dataset.id; })[0];
+    if (!sc) return;
+    var fresh = newSellerCode();
+    rpc('canteen_set_seller_code', { p_phone: sc.phone, p_code: fresh, p_to: sc.to, p_name: sc.name }).then(function (j) {
+      if (!j || !j.ok) { toast('السيرفر رفض — جرّب تاني'); return; }
+      sc.code = fresh; sc.off = false; persist();
+      showSellerCode(sc.id);
+      toast('اتعمل كود جديد');
+    }).catch(function () { toast('مش عارف أعمل الكود — اتأكد من النت'); });
+    return;
+  }
   if (act === 'toggleSeller') {
     var sv = (db.sellers || []).filter(function (x) { return x.id === b.dataset.id; })[0];
     if (!sv) return;
@@ -4262,6 +4274,15 @@ function showSellerCode(id) {
   var s = (db.sellers || []).filter(function (x) { return x.id === id; })[0];
   if (!s) return;
   var code = s.code || '';
+  if (!code) {
+    openSheet('<div class="sheet-h"><h3>' + esc(s.name) + '</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+      '<div class="card"><div class="card-h"><h3>كود الدخول</h3><span class="tag u">لسه مفيش كود</span></div>' +
+      '<div class="note" style="margin:0 0 10px">البائع ده اتضاف قبل نظام الأكواد الجديد. اعملّه كود، وابعتهوله — الكود القديم مبقاش شغال.</div>' +
+      '<div class="kv"><span class="k">الرقم</span><span class="v num">' + esc(s.phone) + '</span></div>' +
+      '<button class="btn pri block" data-act="newCode" data-id="' + s.id + '" style="margin-top:12px">اعمل كود جديد</button>' +
+      '</div>');
+    return;
+  }
   openSheet('<div class="sheet-h"><h3>' + esc(s.name) + '</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
     '<div class="card"><div class="card-h"><h3>كود الدخول</h3><span class="tag">' + dmy(s.from, true) + ' — ' + dmy(s.to, true) + '</span></div>' +
     '<div class="codebox num">' + code + '</div>' +

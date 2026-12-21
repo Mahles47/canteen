@@ -851,6 +851,15 @@ html[data-theme="dark"] .diff.over{background:var(--brass-soft);color:#e6cd97}
 /* v42: seller preview banner */
 .pvnote{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
 .pvnote .btn.sm{flex:0 0 auto}
+/* v43: explanatory balance */
+.bal2 .bsec{padding:12px 0;border-bottom:1px solid var(--line-2)}
+.bal2 .bsec:first-child{padding-top:2px}
+.bal2 .bsec:last-child{border-bottom:0;padding-bottom:2px}
+.bal2 .bhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+.bal2 .bhead .k{font-size:13px;color:var(--ink-2);font-weight:600}
+.bal2 .bhead .v{font-size:19px;font-weight:700;color:var(--ink)}
+.bal2 .brow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);padding:2.5px 0}
+.bal2 .brow b{color:var(--ink-2);font-weight:600;white-space:nowrap}
 
 </style>
 </head>
@@ -933,7 +942,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v42';
+var BUILD = 'v44';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2071,6 +2080,71 @@ function saveStocktake() {
   toast('الجرد اتحفظ · ' + int(Object.keys(rows).length) + ' صنف');
 }
 
+function balanceData(p) {
+  var c = periodCalc(p);
+  var cashSales = 0, creditSales = 0, retCash = 0;
+  salesIn(p).forEach(function (x) {
+    var v = num(x.qty) * num(x.price);
+    if (num(x.qty) < 0) { retCash += -v; return; }
+    if (x.pay === 'credit') creditSales += v; else cashSales += v;
+  });
+  var collected = (db.collections || []).filter(function (x) { return p.all || (x.date && x.date >= p.start && x.date <= p.end); })
+    .reduce(function (a, x) { return a + num(x.amount); }, 0);
+  var drawer = cashSales + collected - c.nath;
+  var od = outstandingDb();
+  var wasteRows = [];
+  c.expList.forEach(function (e) {
+    if (e.cat !== WASTE) return;
+    wasteRows.push({ name: e.desc || 'توالف', qty: e.qty ? num(e.qty) : null, amount: expAmt(e) });
+  });
+  (c.sellerWasteList || []).forEach(function (x) {
+    wasteRows.push({ name: x.item || 'توالف', qty: num(x.qty), amount: num(x.value) });
+  });
+  var expRows = c.expList.filter(function (e) { return e.cat !== WASTE; })
+    .map(function (e) { return { name: e.desc || e.cat, cat: e.cat, amount: expAmt(e) }; })
+    .sort(function (a, b) { return b.amount - a.amount; });
+  return {
+    c: c, cashSales: cashSales, creditSales: creditSales, returns: retCash, collected: collected,
+    drawer: drawer, credits: od, expRows: expRows, wasteRows: wasteRows
+  };
+}
+function bsec(label, value, rows, extra) {
+  var h = '<div class="bsec"><div class="bhead"><span class="k">' + label + '</span><span class="v num">' + money(value) + '</span></div>';
+  (rows || []).forEach(function (r) {
+    h += '<div class="brow"><span>' + esc(r[0]) + '</span><b class="num">' + (r[2] === '-' ? '- ' : '') + money(r[1]) + '</b></div>';
+  });
+  if (extra) h += extra;
+  return h + '</div>';
+}
+function renderBalance(p) {
+  var b = balanceData(p), c = b.c;
+  var h = '<div class="card bal2">';
+  h += bsec('الكاش في الدرج', b.drawer, [
+    ['بيع نقدي', b.cashSales],
+    ['تحصيل تقريشات', b.collected],
+    ['نثريات مدفوعة', c.nath, '-']
+  ]);
+  var crRows = b.credits.list.slice(0, 6).map(function (r) { return [r.customer + (r.old > 0.005 ? ' · قديم' : ''), r.total]; });
+  if (b.credits.list.length > 6) crRows.push(['و' + int(b.credits.list.length - 6) + ' كمان', b.credits.total - b.credits.list.slice(0, 6).reduce(function (a, r) { return a + r.total; }, 0)]);
+  h += bsec('التقريشات', b.credits.total, crRows.length ? crRows : [['مفيش تقريشات', 0]]);
+  var eRows = b.expRows.slice(0, 6).map(function (r) { return [r.name, r.amount]; });
+  if (b.expRows.length > 6) eRows.push(['و' + int(b.expRows.length - 6) + ' بند كمان', b.expRows.slice(6).reduce(function (a, r) { return a + r.amount; }, 0)]);
+  h += bsec('النثريات', c.nath, eRows.length ? eRows : [['مفيش نثريات', 0]]);
+  var wRows = b.wasteRows.slice(0, 6).map(function (r) { return [r.name + (r.qty ? ' · ' + int(r.qty) + ' قطعة' : ''), r.amount]; });
+  if (b.wasteRows.length > 6) wRows.push(['و' + int(b.wasteRows.length - 6) + ' كمان', b.wasteRows.slice(6).reduce(function (a, r) { return a + r.amount; }, 0)]);
+  h += bsec('التوالف', c.waste, wRows.length ? wRows : [['مفيش توالف', 0]]);
+  CAT3.forEach(function (cat) {
+    var st = c.st[cat[0]] || { cost: 0, profit: 0, sales: 0, pieces: 0 };
+    h += bsec(cat[1] === 'بقالة' ? 'الفواتير' : cat[1], st.cost, [
+      ['إجمالي الشراء', st.cost],
+      ['إجمالي الربح', st.profit],
+      ['قيمة البيع', st.sales]
+    ], '<div class="brow"><span>الربح من إجمالي البيع</span><b class="num">' + (st.sales ? pct(st.profit / st.sales) : '0.00%') + '</b></div>');
+  });
+  h += '</div>';
+  return h;
+}
+
 function renderClosing() {
   var p = viewPeriod(), c = periodCalc(p);
   var sealRec = p.all ? null : sealedCovering(p);
@@ -2098,29 +2172,11 @@ function renderClosing() {
 
   h += '<div class="hero"><div class="lbl">صافي الربح المحقق · ' + periodShort(p) + '</div>' +
     '<div class="big"><span class="num" id="hero-net">' + money(c.netReal) + '</span><small>ج.م</small></div>' +
-    '<div class="foot"><span class="badge ' + diffCls + '" id="herodiff">' + diffTxt + '</span>' +
-    '<span>بطريقة الفواتير <span class="num">' + money(c.net) + '</span></span></div></div>';
+    '<div class="foot"><span>بطريقة الفواتير <span class="num">' + money(c.net) + '</span></span>' +
+    '<span>اللي اتباع <span class="num">' + money(c.soldValue) + '</span></span></div></div>';
 
-  h += '<div class="sec"><h2>الميزان</h2></div>';
-  h += '<div class="card bal"><div class="cols">' +
-    '<div class="col"><div class="ch">اللي خرج من المحل</div>' +
-      '<button class="brow asbtn" data-act="openingSheet"><span class="k">بضاعة أول المدة' + (openingFromManual(p) ? ' <span class="tag">افتتاحي</span>' : '') + '</span><b class="num">' + money(c.opening) + '</b></button>' +
-      brow('فواتير', c.st.grocery.sales) +
-      brow('بوفيه', c.st.buffet.sales) +
-      brow('مصنعات', c.st.made.sales) +
-      '<div class="ctot"><span>الإجمالي</span><b class="num" id="bal-worked">' + money(c.worked) + '</b></div>' +
-    '</div>' +
-    '<div class="col"><div class="ch">اللي في إيدك</div>' +
-      brow('نقدي', c.cash) +
-      brow('آجل', c.credit) +
-      brow('نثريات', c.nath) +
-      brow('توالف', c.waste) +
-      '<div class="brow"><span class="k">بضاعة آخر المدة</span><b class="num" id="bal-close">' + money(c.closeStock) + '</b></div>' +
-      '<div class="ctot"><span>الإجمالي</span><b class="num" id="bal-recv">' + money(c.received) + '</b></div>' +
-    '</div>' +
-    '</div>' +
-    '<div class="diff ' + diffCls + '" id="diffline"><span id="difflabel">' + (diffCls === 'ok' ? 'الحساب مقفول' : (diffCls === 'short' ? 'ناقص في الدرج' : 'زيادة في الدرج')) + '</span><b class="num" id="diffval">' + (diffCls === 'ok' ? '0.00' : money(Math.abs(c.diff))) + '</b></div>' +
-    '</div>';
+  h += '<div class="sec"><h2>الميزان</h2><span class="sub">كل رقم وتحته تفسيره</span></div>';
+  h += renderBalance(p);
 
   h += '<div class="sec"><h2>معادلة الربح</h2></div><div class="card eq">' +
     erow('ربح الفواتير', c.st.grocery.profit, '+') +
@@ -2149,7 +2205,9 @@ function renderClosing() {
     '</div>' +
     (und.length ? '<label class="switch"><input type="checkbox" data-cls="undated"' + (closing.undated ? ' checked' : '') + ro + '><span>ضم النثريات غير المؤرخة (<b class="num">' + money(undTotal) + '</b>) للفترة دي</span></label>' : '') +
     (undInv.length ? '<label class="switch"><input type="checkbox" data-cls="undatedInv"' + (closing.undatedInv ? ' checked' : '') + ro + '><span>ضم الفواتير غير المؤرخة (<b class="num">' + int(undInv.length) + '</b> فاتورة — <b class="num">' + money(undInvPurch) + '</b>) للفترة دي</span></label>' : '') +
-    '<div class="note" style="margin:10px 0 0">النثريات (<b class="num">' + money(c.nath) + '</b>) والتوالف (<b class="num">' + money(c.waste) + '</b>) بتتجاب لوحدها من صفحة النثريات.</div>' +
+    '<div class="note" style="margin:10px 0 0">المفروض في الدرج من الحركة: <b class="num">' + money(balanceData(p).drawer) + '</b> (بيع نقدي + تحصيل − نثريات).' +
+    (String(closing.cash).trim() !== '' ? ' اللي كتبته: <b class="num">' + money(num(closing.cash)) + '</b> — الفرق <b class="num">' + money(num(closing.cash) - balanceData(p).drawer) + '</b>.' : '') +
+    '</div>' +
     '</div>';
 
   var stk = stocktakeData(p);
@@ -2801,6 +2859,8 @@ function backup() {
 
 /* ---------- navigation ---------- */
 function go(s) {
+  if (session && session.role === 'seller' && ['sell', 'shift', 'credits'].indexOf(s) < 0) s = 'sell';
+  if (screen === 'start' && s !== 'start') { /* leaving start */ }
   screen = s;
   document.body.classList.toggle('start-mode', s === 'start');
   $$('.screen').forEach(function (el) { el.classList.toggle('on', el.id === 'screen-' + s); });
@@ -3131,6 +3191,11 @@ window.addEventListener('hashchange', function () {
    ===================================================================== */
 var KEY_SESSION = 'canteen.session.v1';
 var KEY_SELLER = 'canteen.sellerdb.v1';
+var KEY_DEVICE = 'canteen.device.v1';
+function deviceMark() { try { return localStorage.getItem(KEY_DEVICE) || ''; } catch (e) { return ''; } }
+function setDeviceMark(v) { try { v ? localStorage.setItem(KEY_DEVICE, v) : localStorage.removeItem(KEY_DEVICE); } catch (e) {} }
+function hasManagerData() { try { return !!(localStorage.getItem(KEY) || localStorage.getItem(KEY_V1)); } catch (e) { return false; } }
+function managerAllowed() { return hasManagerData() || deviceMark() !== 'seller'; }
 var CODE_SALT = 0x6d;
 var session = null;
 var sdb = null;
@@ -3257,8 +3322,10 @@ function renderStart(msg) {
     '<div class="mark big">' + '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>' + '</div>' +
     '<h1>الكانتين</h1>' +
     (msg ? '<div class="note" style="margin:0 0 14px">' + msg + '</div>' : '<div class="sub">اختار إنت مين على الجهاز ده</div>') +
-    '<button class="btn pri block" data-act="pickManager">مدير — كل الحسابات</button>' +
-    '<button class="btn sec block" data-act="pickSeller" style="margin-top:8px">بائع — بيع وتقريشات</button>' +
+    (managerAllowed()
+      ? '<button class="btn pri block" data-act="pickManager">مدير — كل الحسابات</button>'
+      : '<div class="note" style="margin:0 0 12px">الجهاز ده متسجل كجهاز بائع، فشاشة المدير مش متاحة عليه.</div>') +
+    '<button class="btn ' + (managerAllowed() ? 'sec' : 'pri') + ' block" data-act="pickSeller" style="margin-top:8px">بائع — بيع وتقريشات</button>' +
     '</div>';
   var el = $('#screen-start');
   if (el) { el.innerHTML = h; el.classList.add('on'); }
@@ -3899,6 +3966,8 @@ function delSeller(id, withMoves) {
 /* --- أفعال الأدوار --- */
 function handleRoleAct(act, b) {
   if (act === 'pickManager') {
+    if (!managerAllowed()) { toast('الجهاز ده متسجل كجهاز بائع — المدير بيدخل من جهازه'); return true; }
+    setDeviceMark('manager');
     saveSession({ role: 'manager' });
     db = loadDb(hadDataAtBoot); applyRole('manager');
     view.key = currentPeriod().key; view.src = 'grocery'; draft = newDraft('grocery'); refreshCatalogList();
@@ -3915,6 +3984,7 @@ function handleRoleAct(act, b) {
     sdb = loadSellerDb();
     if (!sdb.catalog.length) { sdb.catalog = buildSellerCatalog(); persistSeller(); }
     saveSession({ role: 'seller', phone: phone.replace(/\D/g, ''), from: r.from, to: r.to, name: 'بائع' });
+    setDeviceMark('seller');
     applyRole('seller');
     go('sell');
     toast('أهلاً — صلاحيتك لحد ' + dmy(r.to, true));
@@ -3922,8 +3992,11 @@ function handleRoleAct(act, b) {
   }
   if (act === 'logout') {
     if (previewMode) { exitSellerPreview(); return true; }
-    saveSession(null); applyRole('manager');
-    renderStart(); go('start');
+    saveSession(null);
+    sdb = null;
+    applyRole('');
+    renderStart();
+    go('start');
     return true;
   }
   if (act === 'sellItem') {
@@ -4366,7 +4439,8 @@ function sellerStillOn() {
     var to = (r.payload && r.payload.to) || session.to;
     if (r.active === false || (to && todayISO() > to)) {
       saveSession(null);
-      applyRole('manager');
+      sdb = null;
+      applyRole('');
       renderStart('الكود ده اتوقف. حركتك اللي عملتها محفوظة ومرفوعة — اطلب كود جديد من المدير لو رجعت.');
       go('start');
       return 'locked';
@@ -4544,14 +4618,14 @@ session = readSession();
 var hadData = false;
 try { hadData = !!localStorage.getItem(KEY) || !!localStorage.getItem(KEY_V1); } catch (e) {}
 hadDataAtBoot = hadData;
-if (!session && hadData) { saveSession({ role: 'manager' }); }
 var startHash = (location.hash || '').replace('#', '');
 if (startHash === 'expenses') startHash = 'invoices';
 
 if (session && session.role === 'seller') {
   if (session.to && todayISO() > session.to) {
     saveSession(null);
-    applyRole('manager');
+    sdb = null;
+    applyRole('');
     renderStart('صلاحية البائع خلصت يوم <b>' + dmy(session.to, true) + '</b>. اطلب كود جديد من المدير.');
     go('start');
   } else {
@@ -4569,7 +4643,7 @@ if (session && session.role === 'seller') {
   refreshCatalogList();
   go(['dash', 'invoices', 'entry', 'closing', 'reports'].indexOf(startHash) >= 0 ? startHash : 'dash');
 } else {
-  applyRole('manager');
+  applyRole('');
   renderStart();
   go('start');
 }
@@ -4588,7 +4662,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 window.addEventListener('load', checkBuild);
 setTimeout(checkBuild, 2500);
-window.__canteen = { openSellerPreview: openSellerPreview, exitSellerPreview: exitSellerPreview, askDeleteSeller: askDeleteSeller, delSeller: delSeller, sellerMovements: sellerMovements, showSellerCode: showSellerCode, smsHref: smsHref, waHref: waHref, inviteText: sellerInviteText, lotAlloc: lotAlloc, lotPrice: lotPrice, fifoCostOf: fifoCostOf, periodCalc: periodCalc, soldStats: soldStats, stocktakeData: stocktakeData, decideFix: decideFix, openWriteOff: openWriteOff, doWriteOff: doWriteOff, openMgrSale: openMgrSale, saveMgrSale: saveMgrSale, setItemMeta: setItemMeta, persist: persist, outstandingDb: outstandingDb, catalogUnion: catalogUnion, wasteIn: wasteIn, itemCatOf: itemCatOf, syncSeller: syncSeller, syncManager: syncManager, syncInfo: syncInfo, sellerRows: sellerRows, dayText: function (n) { return sellerDayText(n); }, inviteText: function (id) { var x = (db.sellers || []).filter(function (y) { return y.id === id; })[0]; return x ? sellerInviteText(x) : ''; }, merge: mergeSellerPayload, sellerPayload: sellerPayload, db: function () { return db; }, sdb: function () { return sdb; }, session: function () { return session; }, build: BUILD };
+window.__canteen = { balanceData: balanceData, renderBalance: renderBalance, openSellerPreview: openSellerPreview, exitSellerPreview: exitSellerPreview, askDeleteSeller: askDeleteSeller, delSeller: delSeller, sellerMovements: sellerMovements, showSellerCode: showSellerCode, smsHref: smsHref, waHref: waHref, inviteText: sellerInviteText, lotAlloc: lotAlloc, lotPrice: lotPrice, fifoCostOf: fifoCostOf, periodCalc: periodCalc, soldStats: soldStats, stocktakeData: stocktakeData, decideFix: decideFix, openWriteOff: openWriteOff, doWriteOff: doWriteOff, openMgrSale: openMgrSale, saveMgrSale: saveMgrSale, setItemMeta: setItemMeta, persist: persist, outstandingDb: outstandingDb, catalogUnion: catalogUnion, wasteIn: wasteIn, itemCatOf: itemCatOf, syncSeller: syncSeller, syncManager: syncManager, syncInfo: syncInfo, sellerRows: sellerRows, dayText: function (n) { return sellerDayText(n); }, inviteText: function (id) { var x = (db.sellers || []).filter(function (y) { return y.id === id; })[0]; return x ? sellerInviteText(x) : ''; }, merge: mergeSellerPayload, sellerPayload: sellerPayload, db: function () { return db; }, sdb: function () { return sdb; }, session: function () { return session; }, build: BUILD };
 })();
 
 </script>

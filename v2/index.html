@@ -950,7 +950,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v48';
+var BUILD = 'v49';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2835,6 +2835,11 @@ function openSettings() {
       '<button class="btn sec block" data-act="logout">خروج من الحساب</button>' +
     '</div>' +
     '<div class="card" style="margin-bottom:12px">' +
+      '<div class="card-h"><h3>المديرين</h3></div>' +
+      '<button class="btn sec block" data-act="managerInvite">اعمل كود دعوة لمدير</button>' +
+      '<div class="note" style="margin:10px 0 0">محدش يقدر يعمل حساب مدير غير بكود بتعمله انت من هنا. الكود بيتستخدم مرة واحدة وبيخلص بعد ٧ أيام.</div>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
       '<div class="card-h"><h3>البائعين</h3>' + ((db.sellers || []).length ? '<span class="tag">' + db.sellers.length + '</span>' : '<span class="tag u">0</span>') + '</div>' +
       '<button class="btn sec block" data-act="sellers">إدارة البائعين وأكواد الدخول</button>' +
       '<button class="btn sec block" data-act="importSeller" style="margin-top:8px">وارد من البائع — استيراد</button>' +
@@ -3402,15 +3407,70 @@ function renderManagerLogin(msg) {
       '<div class="field" style="margin-top:10px"><label>الباسورد</label><input class="inp" id="ml-pass" type="password" autocomplete="current-password" dir="ltr"></div>' +
     '</div>' +
     '<button class="btn pri block" data-act="managerLogin">دخول</button>' +
+    '<button class="btn sec block" data-act="managerInviteForm" style="margin-top:8px">عندي كود دعوة — حساب مدير جديد</button>' +
     '<button class="btn sec block" data-act="pickSeller" style="margin-top:8px">بائع</button>' +
     '</div>';
   var el = $('#screen-start');
   if (el) { el.innerHTML = h; el.classList.add('on'); }
   var wm = $('#wms'); if (wm) wm.textContent = 'دخول المدير';
 }
-function renderEntryGate(msg) {
+function showManagerCode(code, expires) {
+  var h = '<div class="sheet-h"><h3>كود دعوة مدير</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="card"><div class="card-h"><h3>الكود</h3><span class="tag">لحد ' + dmy(String(expires).slice(0, 10), true) + '</span></div>' +
+    '<div class="codebox num">' + esc(code) + '</div>' +
+    '<div class="note" style="margin:10px 0 0">ابعته للي انت عايزه. هو بيفتح التطبيق ← «مدير» ← «عندي كود دعوة» ← بيكتب الكود واسمه وإيميله وباسورد، ويبقى مدير.</div>' +
+    '<div class="note" style="margin:8px 0 0">الكود بيتستخدم مرة واحدة بس، وبيخلص بعد ٧ أيام.</div>' +
+    '<button class="btn sec block" data-act="copyCode" data-code="' + esc(code) + '" style="margin-top:10px">انسخ الكود</button>' +
+    '</div>';
+  openSheet(h);
+}
+function renderManagerInvite(msg) {
+  var h = '<div class="start">' +
+    '<div class="mark big">' + ICON.user + '</div>' +
+    '<h1>حساب مدير جديد</h1>' +
+    '<div class="sub">بكود الدعوة اللي المدير بعتهولك</div>' +
+    (msg ? '<div class="note" style="margin:10px 0 0">' + msg + '</div>' : '') +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="field"><label>كود الدعوة</label><input class="inp num" id="iv-code" inputmode="text" autocomplete="off" placeholder="XXXXX-XXXXX" style="letter-spacing:2px;text-transform:uppercase"></div>' +
+      '<div class="field" style="margin-top:10px"><label>الاسم</label><input class="inp" id="iv-name" placeholder="اسمك"></div>' +
+      '<div class="field" style="margin-top:10px"><label>الإيميل</label><input class="inp" id="iv-email" type="email" inputmode="email" autocomplete="username" dir="ltr"></div>' +
+      '<div class="field" style="margin-top:10px"><label>باسورد (٨ حروف على الأقل)</label><input class="inp" id="iv-pass" type="password" autocomplete="new-password" dir="ltr"></div>' +
+    '</div>' +
+    '<button class="btn pri block" data-act="managerRedeem">إنشاء الحساب</button>' +
+    '<button class="btn sec block" data-act="pickManager" style="margin-top:8px">رجوع</button>' +
+    '</div>';
   var el = $('#screen-start');
-  if (el) { el.innerHTML = '<div class="start"><h1>رمز الدخول</h1><div class="sub">قريب</div></div>'; el.classList.add('on'); }
+  if (el) { el.innerHTML = h; el.classList.add('on'); }
+  var wm = $('#wms'); if (wm) wm.textContent = 'حساب مدير';
+}
+function inviteErrMsg(j) {
+  var e = (j && j.err) || '';
+  if (e === 'code') return 'الكود غلط — راجعه مع المدير.';
+  if (e === 'used') return 'الكود ده اتستخدم قبل كده.';
+  if (e === 'expired') return 'الكود ده انتهى — اطلب كود جديد.';
+  if (e === 'email_used') return 'الإيميل ده عليه حساب بالفعل — ادخل بيه من شاشة الدخول.';
+  if (e === 'email') return 'الإيميل مش مظبوط.';
+  if (e === 'password') return 'الباسورد لازم ٨ حروف على الأقل.';
+  return 'مش عارف أعمل الحساب — جرّب تاني.';
+}
+function renderPin(msg) {
+  var setting = pinMode === 'set';
+  var h = '<div class="start">' +
+    '<div class="mark big">' + ICON.scale + '</div>' +
+    '<h1>' + (setting ? 'اختار رمز الدخول' : 'رمز الدخول') + '</h1>' +
+    '<div class="sub">' + (setting ? '٤ أرقام هتدخل بيهم كل مرة تفتح التطبيق' : (pinDraft ? 'أكد الرمز تاني' : '٤ أرقام')) + '</div>' +
+    (msg ? '<div class="note" style="margin:10px 0 0">' + msg + '</div>' : '') +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="field"><label>' + (setting && pinDraft ? 'تأكيد الرمز' : 'الرمز') + '</label>' +
+      '<input class="inp num" id="pin-in" type="password" inputmode="numeric" autocomplete="off" maxlength="4" style="letter-spacing:12px;text-align:center;font-size:24px"></div>' +
+    '</div>' +
+    '<button class="btn pri block" data-act="pinSubmit">' + (setting ? 'حفظ' : 'دخول') + '</button>' +
+    '<button class="btn sec block" data-act="logout" style="margin-top:8px">' + (setting ? 'مش دلوقتي — خروج' : 'خروج من الحساب') + '</button>' +
+    '</div>';
+  var el = $('#screen-start');
+  if (el) { el.innerHTML = h; el.classList.add('on'); }
+  var wm = $('#wms'); if (wm) wm.textContent = setting ? 'رمز الدخول' : 'قفل';
+  var inp = $('#pin-in'); if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
 }
 function renderSellerLogin(msg) {
   var h = '<div class="start">' +
@@ -4049,6 +4109,56 @@ function handleRoleAct(act, b) {
     renderManagerLogin();
     return true;
   }
+  if (act === 'managerInviteForm') { renderManagerInvite(); return true; }
+  if (act === 'managerRedeem') {
+    var ivCode = (($('#iv-code') || {}).value || '');
+    var ivName = (($('#iv-name') || {}).value || '').trim();
+    var ivEmail = (($('#iv-email') || {}).value || '').trim();
+    var ivPass = (($('#iv-pass') || {}).value || '');
+    if (!ivCode || !ivEmail || !ivPass) { renderManagerInvite('كمّل الكود والإيميل والباسورد'); return true; }
+    renderManagerInvite('بنعمل الحساب…');
+    rpc('canteen_manager_redeem', { p_code: ivCode, p_email: ivEmail, p_password: ivPass, p_name: ivName }).then(function (j) {
+      if (!j || !j.ok) { renderManagerInvite(inviteErrMsg(j)); return; }
+      return authPost('/auth/v1/token?grant_type=password', { email: ivEmail, password: ivPass }).then(function (a) {
+        session = { role: 'manager', email: ivEmail, access: a.access_token, refresh: a.refresh_token, exp: Date.now() + (num(a.expires_in || 3600) - 60) * 1000 };
+        saveSession(session);
+        setDeviceMark('manager');
+        db = loadDb(hadDataAtBoot);
+        applyRole('manager');
+        view.key = currentPeriod().key; view.src = 'grocery'; draft = newDraft('grocery'); refreshCatalogList();
+        afterManagerAuth();
+        toast('الحساب اتعمل — أهلاً بيك');
+      });
+    }).catch(function (e) { renderManagerInvite(e && e.status === 401 ? 'الحساب اتعمل — جرّب تدخل بيه من شاشة الدخول' : 'مش عارف أوصل للسيرفر'); });
+    return true;
+  }
+  if (act === 'pinSubmit') {
+    var pinVal = (($('#pin-in') || {}).value || '').replace(/\D/g, '');
+    if (pinVal.length !== 4) { renderPin('اكتب ٤ أرقام'); return true; }
+    if (pinMode === 'set') {
+      if (!pinDraft) { pinDraft = pinVal; renderPin(); return true; }
+      if (pinDraft !== pinVal) { pinDraft = ''; renderPin('الرمزين مش زي بعض — جرّب تاني'); return true; }
+      pinHash(pinVal).then(function (h) {
+        try { localStorage.setItem(ENTRY.key, h); } catch (e) {}
+        pinDraft = ''; unlocked = true; go('dash'); toast('الرمز اتحفظ');
+      });
+      return true;
+    }
+    pinHash(pinVal).then(function (h) {
+      if (h === pinStored()) { pinFails = 0; unlocked = true; go('dash'); return; }
+      pinFails++;
+      if (pinFails >= 5) { pinFails = 0; handleRoleAct('logout', { dataset: {} }); return; }
+      renderPin('الرمز غلط — فاضل ' + (5 - pinFails) + ' محاولات');
+    });
+    return true;
+  }
+  if (act === 'managerInvite') {
+    rpc('canteen_manager_new_code', { p_label: '', p_days: 7 }).then(function (j) {
+      if (!j || !j.ok) { toast('مش عارف أعمل كود — اتأكد إنك داخل كمدير'); return; }
+      showManagerCode(j.code, j.expires);
+    }).catch(function () { toast('مش عارف أعمل كود — اتأكد من النت'); });
+    return true;
+  }
   if (act === 'managerLogin') {
     var mlEmail = (($('#ml-email') || {}).value || '').trim();
     var mlPass = (($('#ml-pass') || {}).value || '');
@@ -4061,8 +4171,7 @@ function handleRoleAct(act, b) {
       db = loadDb(hadDataAtBoot);
       applyRole('manager');
       view.key = currentPeriod().key; view.src = 'grocery'; draft = newDraft('grocery'); refreshCatalogList();
-      if (!entryGateOk()) { renderEntryGate(); return; }
-      go('dash');
+      afterManagerAuth();
       toast('أهلاً بيك');
     }).catch(function (e) {
       var m = (e && (e.status === 400 || e.status === 401)) ? 'الإيميل أو الباسورد غلط' : ('مش عارف أدخّلك: ' + (e && e.message ? e.message : 'جرّب تاني'));
@@ -4479,8 +4588,32 @@ var SYNC = {
   on: true
 };
 /* رمز دخول الأبلكيشن بعد الباسورد — جاهز، بيتفعّل لما يختار PIN أو بصمة */
-var ENTRY = { on: false, key: 'canteen.pin.v1' };
-function entryGateOk() { return !ENTRY.on; }
+var ENTRY = { on: true, key: 'canteen.pin.v1', salt: 'canteen.pinsalt.v1' };
+var pinMode = 'ask', pinDraft = '', pinFails = 0, unlocked = false;
+function sha256(s) {
+  if (!(window.crypto && crypto.subtle && window.TextEncoder)) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return Promise.resolve('f' + (h >>> 0).toString(16) + s.length);
+  }
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (d) {
+    return Array.prototype.map.call(new Uint8Array(d), function (x) { return ('00' + x.toString(16)).slice(-2); }).join('');
+  });
+}
+function pinSalt() {
+  var v = '';
+  try { v = localStorage.getItem(ENTRY.salt) || ''; } catch (e) {}
+  if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem(ENTRY.salt, v); } catch (e) {} }
+  return v;
+}
+function pinStored() { try { return localStorage.getItem(ENTRY.key) || ''; } catch (e) { return ''; } }
+function pinHash(pin) { return sha256(pinSalt() + ':' + pin); }
+function needPin() { return ENTRY.on && session && session.role === 'manager' && !!pinStored() && !unlocked; }
+function afterManagerAuth() {
+  if (!ENTRY.on) { unlocked = true; go('dash'); return; }
+  if (!pinStored()) { pinMode = 'set'; pinDraft = ''; renderPin(); go('start'); return; }
+  pinMode = 'ask'; renderPin(); go('start');
+}
 var syncInfo = { at: 0, ok: null, busy: false, note: '' };
 var syncTimer = null;
 
@@ -4810,7 +4943,8 @@ if (session && session.role === 'seller') {
   view.src = 'grocery';
   draft = newDraft('grocery');
   refreshCatalogList();
-  go(['dash', 'invoices', 'entry', 'closing', 'reports'].indexOf(startHash) >= 0 ? startHash : 'dash');
+  if (ENTRY.on) { pinMode = pinStored() ? 'ask' : 'set'; pinDraft = ''; renderPin(); go('start'); }
+  else { unlocked = true; go(['dash', 'invoices', 'entry', 'closing', 'reports'].indexOf(startHash) >= 0 ? startHash : 'dash'); }
 } else {
   applyRole('');
   renderStart();

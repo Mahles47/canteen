@@ -597,6 +597,93 @@ button.pnc{background:none;border:0;padding:0;font-family:inherit;cursor:pointer
 .lsub{padding:10px 14px 4px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line-2)}
 .lsub .num{font-weight:600;color:var(--ink-2)}
 
+/* ===================================================================
+   v3 — beauty pass: one type scale, one spacing rhythm, one shadow
+   language, restrained motion. Overrides earlier rules on purpose.
+   =================================================================== */
+:root{
+  --fs-hero:36px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
+  --r-card:20px; --r-cell:14px; --r-chip:999px;
+  --sh-card:0 1px 1px rgba(17,26,23,.035), 0 6px 18px -12px rgba(17,26,23,.22);
+  --sh-hero:0 14px 34px -20px rgba(9,66,52,.6);
+  --sh-nav:0 10px 32px -14px rgba(17,26,23,.3);
+  --ease:cubic-bezier(.22,.68,.18,1);
+  --dur:200ms;
+}
+body{font-size:15px;line-height:1.55}
+.wrap{padding:12px var(--pad) 6px}
+svg{stroke-linecap:round;stroke-linejoin:round}
+
+/* hero */
+.hero{border-radius:var(--r-card);padding:18px 18px 16px;margin-bottom:10px;box-shadow:var(--sh-hero)}
+.hero .lbl{font-size:11.5px;letter-spacing:.2px;color:rgba(255,255,255,.68);margin-bottom:4px}
+.hero .big{font-size:var(--fs-hero);line-height:1.08;letter-spacing:-.7px}
+.hero .big small{font-size:12px;margin-inline-start:6px}
+.hero .foot{margin-top:9px;font-size:11.5px;color:rgba(255,255,255,.7)}
+.hero .badge{padding:3px 10px;font-size:11px;font-weight:600}
+.hero.slim{padding:16px 18px 15px}
+.hero.slim .big{font-size:32px}
+
+/* section titles */
+.sec{margin:18px 4px 8px}
+.sec h2{font-size:14px;font-weight:600;color:var(--ink-2);letter-spacing:0}
+.sec .sub{font-size:11.5px;font-weight:500;color:var(--muted)}
+
+/* number blocks */
+.mgrid{gap:8px;margin:8px 0 10px}
+.mcell{border-radius:var(--r-cell);padding:11px 13px 12px;box-shadow:var(--sh-card)}
+.mcell i{font-size:11px;margin-bottom:2px;letter-spacing:0}
+.mcell b{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.2px}
+.strip{border-radius:var(--r-cell);box-shadow:var(--sh-card)}
+.strip .it{padding:11px 13px}
+.strip .it .l{font-size:11.5px}
+.strip .it .v{font-size:14px;font-weight:600}
+
+/* collapsible cards */
+.lcard{border-radius:var(--r-card);box-shadow:var(--sh-card);margin-bottom:9px;border:1px solid var(--line-2)}
+.lhead{padding:15px 16px;gap:10px;transition:background var(--dur) var(--ease)}
+.lhead:active{background:var(--paper)}
+.lt{font-size:15px;font-weight:600}
+.lc{font-size:11px;font-weight:600;color:var(--muted);background:var(--paper);border:1px solid var(--line-2);border-radius:var(--r-chip);padding:2px 8px}
+.lv{font-size:15px;font-weight:600}
+.chev{transition:transform 220ms var(--ease)}
+.lbody{animation:bodyIn 200ms var(--ease)}
+@keyframes bodyIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* list rows */
+.li{padding:11px 0;gap:11px}
+.li .t{font-size:13.5px;font-weight:600}
+.li .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+.li .amt{font-size:15px;font-weight:600}
+.li .ico{width:34px;height:34px;border-radius:11px}
+.li .ico svg,.tab svg,.iconbtn svg,.btn svg,.lhead svg{stroke-width:1.8}
+
+/* cards, buttons, notes */
+.card{border-radius:var(--r-card);box-shadow:var(--sh-card);margin-bottom:12px}
+.btn{border-radius:var(--r-cell);height:44px;font-size:14px;font-weight:600;transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
+.btn.pri{box-shadow:0 6px 16px -8px rgba(11,92,72,.55)}
+.btn.sec{border-color:var(--line)}
+.note{border-radius:var(--r-cell);border:1px solid #efe3c9;background:var(--brass-soft);color:#7a5a1e;font-size:11.5px;line-height:1.65;padding:11px 13px}
+.note b{font-weight:600;color:#6b4d15}
+.tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:var(--r-chip);letter-spacing:0}
+
+/* tab bar */
+.tabbar{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none;border-radius:24px;box-shadow:var(--sh-nav);padding:7px}
+.tab{border-radius:16px;transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
+
+/* empty state */
+.empty{padding:30px 16px;color:var(--muted);font-size:12.5px;line-height:1.6}
+.empty svg{width:26px;height:26px;stroke:#c8cfca;margin-bottom:10px;opacity:.95}
+.empty div{max-width:22ch;margin:0 auto}
+
+/* motion on screen change */
+.screen.on{animation:in 200ms var(--ease)}
+
+/* small text link in a section header */
+.sec .sub.link{color:var(--emerald);font-weight:600}
+.lcard .lbody .btn.soft{height:40px;border-radius:12px;margin:4px 0 8px;font-size:13.5px}
+
 </style>
 </head>
 <body>
@@ -659,7 +746,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v17';
+var BUILD = 'v19';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -1117,6 +1204,22 @@ function renderDash() {
 
   h += undNoteHTML(c);
 
+  var recent = sortedInvoices(c.invs).slice(0, 3);
+  h += '<div class="sec"><h2>آخر الحركة</h2><span class="sub link" data-act="go" data-screen="invoices">كل الحركة</span></div>';
+  if (!recent.length) {
+    h += '<div class="card"><div class="empty">' + ICON.empty + '<div>مفيش فواتير في الفترة دي</div></div></div>';
+  } else {
+    h += '<div class="card tight">';
+    recent.forEach(function (inv) {
+      var x = agg(inv.lines);
+      h += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[inv.source || 'grocery'] + '</div><div class="b">' +
+        '<div class="t">' + esc(inv.id) + (inv.date ? '' : ' <span class="tag u">غير مؤرخ</span>') + '</div>' +
+        '<div class="s">' + (inv.date ? fmtDate(inv.date) + ' · ' : '') + 'ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
+        '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
+    });
+    h += '</div>';
+  }
+
   $('#screen-dash').innerHTML = h;
 }
 function nrow(k, v, cls) {
@@ -1173,7 +1276,7 @@ function renderLog() {
     var x = agg(inv.lines);
     h += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[src] + '</div><div class="b">' +
       '<div class="t">' + esc(inv.id) + (inv.date ? '' : ' <span class="tag u">غير مؤرخ</span>') + '</div>' +
-      '<div class="s">' + fmtDate(inv.date) + ' · ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
+      '<div class="s">' + (inv.date ? fmtDate(inv.date) + ' · ' : '') + 'ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
       '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
   });
   h += '</div></div>';
@@ -1431,7 +1534,7 @@ function renderClosing() {
     '<div class="foot"><span class="badge ' + diffCls + '" id="herodiff">' + diffTxt + '</span>' +
     '<span>ربح البضاعة <span class="num">' + money(c.profit) + '</span></span></div></div>';
 
-  h += '<div class="sec"><h2>الميزان</h2><span class="sub">اللي اشتغل = اللي هتستلمه</span></div>';
+  h += '<div class="sec"><h2>الميزان</h2></div>';
   h += '<div class="card bal"><div class="cols">' +
     '<div class="col"><div class="ch">اللي اشتغل</div>' +
       brow('بضاعة أول المدة', c.opening) +
@@ -1579,7 +1682,7 @@ function renderReports() {
     var x = agg(inv.lines), def = SOURCES[inv.source] || SOURCES.grocery;
     ib += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[inv.source || 'grocery'] + '</div><div class="b">' +
       '<div class="t">' + esc(inv.id) + (inv.date ? '' : ' <span class="tag u">غير مؤرخ</span>') + (inv.source === 'grocery' ? '' : ' <span class="tag">' + def.label + '</span>') + '</div>' +
-      '<div class="s">' + fmtDate(inv.date) + ' · ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
+      '<div class="s">' + (inv.date ? fmtDate(inv.date) + ' · ' : '') + 'ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
       '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
   });
   h += wrap('rep-inv', cardHead('rep-inv', 'الفواتير', c.invCount, c.sales), ib);

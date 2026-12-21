@@ -686,6 +686,15 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 .lbody .btn.soft{height:42px;border-radius:12px;background:var(--emerald-soft);color:var(--emerald);font-weight:600;box-shadow:none;border:1px solid #d9e7e1}
 .lbody .btn.soft:active{background:#dcebe4}
 
+/* period bar: icon-only toolbar, the header carries the date */
+.pn.icons{gap:6px;margin:2px 0 10px}
+.pn.icons .pnb{width:32px;height:32px;border-radius:10px;box-shadow:none;background:transparent;border-color:transparent}
+.pn.icons .pnb svg{width:16px;height:16px;stroke:var(--muted)}
+.pn.icons .pnb:active{background:var(--emerald-soft);border-color:transparent}
+.pn.icons .pnb[data-act="rangeSheet"]{background:#fff;border-color:var(--line);box-shadow:var(--sh-card)}
+.pn.icons .pnb[data-act="rangeSheet"] svg{stroke:var(--ink-2)}
+.pn.icons .pnb svg{stroke:var(--ink-2);opacity:.75}
+
 </style>
 </head>
 <body>
@@ -748,12 +757,12 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v20';
+var BUILD = 'v23';
 
 var SOURCES = {
-  grocery: { k: 'grocery', label: 'الفواتير', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
-  buffet: { k: 'buffet', label: 'بوفيه', sub: 'المشاريب', add: 'إضافة خامات', prefix: 'بوفيه' },
-  made: { k: 'made', label: 'مصنعات', sub: 'السندوتشات', add: 'إضافة خامات', prefix: 'مصنعات' }
+  grocery: { k: 'grocery', label: 'الفواتير', short: 'البقالة', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
+  buffet: { k: 'buffet', label: 'بوفيه', short: 'بوفيه', sub: 'المشاريب', add: 'إضافة خامات', prefix: 'بوفيه' },
+  made: { k: 'made', label: 'مصنعات', short: 'مصنعات', sub: 'السندوتشات', add: 'إضافة خامات', prefix: 'مصنعات' }
 };
 var SRC_ORDER = ['grocery', 'buffet', 'made'];
 
@@ -1163,20 +1172,11 @@ function sparkline(vals) {
 }
 function pnHTML(p) {
   var cu = !p.all && p.custom;
-  return '<div class="pn' + (cu ? ' custom' : '') + '">' +
-    (cu
-      ? '<button class="pnb" data-act="clearRange" aria-label="إلغاء الفترة المخصصة">' + ICON.close + '</button>'
-      : '<button class="pnb" data-act="periodPrev" aria-label="الفترة السابقة">' + ICON.right + '</button>') +
-    '<button class="pnc" data-act="rangeSheet">' +
-    '<b>' + (p.all ? 'كل الفترات' : periodShort(p)) + '</b>' +
-    (p.all ? '<span>من أول قيد لحد النهاردة</span>'
-      : (!p.all && sealedCovering(p)) ? '<span class="rtag">مقفولة</span>'
-      : (cu && !p.current) ? '<span class="rtag">عرض تجريبي</span>'
-      : '<span>' + ((p.current || p.key === currentPeriod().key) ? 'الفترة الحالية' : 'عرض فترة سابقة') + '</span>') +
-    '</button>' +
-    (cu
-      ? '<button class="pnb" data-act="rangeSheet" aria-label="تغيير الفترة">' + ICON.cal + '</button>'
-      : '<button class="pnb" data-act="periodNext" aria-label="الفترة التالية">' + ICON.left + '</button>') +
+  return '<div class="pn icons">' +
+    '<button class="pnb" data-act="periodPrev" aria-label="الفترة السابقة">' + ICON.right + '</button>' +
+    '<button class="pnb" data-act="rangeSheet" aria-label="اختيار الفترة">' + ICON.cal + '</button>' +
+    (cu ? '<button class="pnb" data-act="clearRange" aria-label="إلغاء الفترة المخصصة">' + ICON.close + '</button>' : '') +
+    '<button class="pnb" data-act="periodNext" aria-label="الفترة التالية">' + ICON.left + '</button>' +
     '</div>';
 }
 
@@ -1270,7 +1270,7 @@ function renderLog() {
 
   h += '<div class="lcard' + (open === 'inv' ? ' open' : '') + '">' + cardHead('inv', 'الفواتير', inP.length, a.sales) + '<div class="lbody">';
   h += '<div class="seg">' + SRC_ORDER.map(function (k) {
-    return '<button data-act="src" data-src="' + k + '" class="' + (k === src ? 'on' : '') + '">' + SOURCES[k].label + '</button>';
+    return '<button data-act="src" data-src="' + k + '" class="' + (k === src ? 'on' : '') + '">' + (SOURCES[k].short || SOURCES[k].label) + '</button>';
   }).join('') + '</div>';
   if (!sealed) h += '<button class="btn soft block" data-act="newEntry" data-src="' + src + '" style="margin:12px 0 14px">' + ICON.plus + ' ' + def.add + '</button>';
   if (!inP.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش ' + def.label + ' في الفترة دي</div></div>';

@@ -950,7 +950,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v50';
+var BUILD = 'v51';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -3407,6 +3407,7 @@ function renderManagerLogin(msg) {
       '<div class="field" style="margin-top:10px"><label>الباسورد</label><input class="inp" id="ml-pass" type="password" autocomplete="current-password" dir="ltr"></div>' +
     '</div>' +
     '<button class="btn pri block" data-act="managerLogin">دخول</button>' +
+    '<button class="btn sec block" data-act="forgotPass" style="margin-top:8px">نسيت الباسورد؟</button>' +
     '<button class="btn sec block" data-act="managerInviteForm" style="margin-top:8px">عندي كود دعوة — حساب مدير جديد</button>' +
     '<button class="btn sec block" data-act="pickSeller" style="margin-top:8px">بائع</button>' +
     '</div>';
@@ -3423,6 +3424,30 @@ function showManagerCode(code, expires) {
     '<button class="btn sec block" data-act="copyCode" data-code="' + esc(code) + '" style="margin-top:10px">انسخ الكود</button>' +
     '</div>';
   openSheet(h);
+}
+function recoveryFromHash() {
+  var h = (location.hash || '').replace(/^#/, '');
+  if (!h || h.indexOf('access_token=') < 0) return null;
+  var q = {};
+  h.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); });
+  if (q.type !== 'recovery' || !q.access_token) return null;
+  return q;
+}
+function renderResetPass(msg) {
+  var h = '<div class="start">' +
+    '<div class="mark big">' + ICON.scale + '</div>' +
+    '<h1>باسورد جديد</h1>' +
+    '<div class="sub">اكتب الباسورد الجديد مرتين</div>' +
+    (msg ? '<div class="note" style="margin:10px 0 0">' + msg + '</div>' : '') +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="field"><label>الباسورد (٨ حروف على الأقل)</label><input class="inp" id="rp-pass" type="password" autocomplete="new-password" dir="ltr"></div>' +
+      '<div class="field" style="margin-top:10px"><label>تأكيد الباسورد</label><input class="inp" id="rp-pass2" type="password" autocomplete="new-password" dir="ltr"></div>' +
+    '</div>' +
+    '<button class="btn pri block" data-act="saveNewPass">حفظ الباسورد</button>' +
+    '</div>';
+  var el = $('#screen-start');
+  if (el) { el.innerHTML = h; el.classList.add('on'); }
+  var wm = $('#wms'); if (wm) wm.textContent = 'باسورد جديد';
 }
 function renderManagerInvite(msg) {
   var h = '<div class="start">' +
@@ -4107,6 +4132,33 @@ function handleRoleAct(act, b) {
   if (act === 'pickManager') {
     if (!managerAllowed()) { toast('الجهاز ده متسجل كجهاز بائع — المدير بيدخل من جهازه'); return true; }
     renderManagerLogin();
+    return true;
+  }
+  if (act === 'forgotPass') {
+    var fpEmail = (($('#ml-email') || {}).value || '').trim();
+    if (!fpEmail) { renderManagerLogin('اكتب الإيميل الأول وبعدها اضغط «نسيت الباسورد؟»'); return true; }
+    renderManagerLogin('بنبعت اللينك…');
+    authPost('/auth/v1/recover', { email: fpEmail, gotrue_meta_security: {} }).then(function () {
+      renderManagerLogin('بعتنالك لينك على ' + fpEmail + ' — افتحه واختار باسورد جديد. لو مش لاقيه بص في الـSpam.');
+    }).catch(function () { renderManagerLogin('مش عارف أبعت اللينك دلوقتي — جرّب تاني بعد شوية'); });
+    return true;
+  }
+  if (act === 'saveNewPass') {
+    var np1 = (($('#rp-pass') || {}).value || '');
+    var np2 = (($('#rp-pass2') || {}).value || '');
+    if (np1.length < 8) { renderResetPass('الباسورد لازم ٨ حروف على الأقل'); return true; }
+    if (np1 !== np2) { renderResetPass('الباسوردين مش زي بعض'); return true; }
+    fetch(SYNC.base + '/auth/v1/user', {
+      method: 'PUT',
+      headers: { apikey: SYNC.key, Authorization: 'Bearer ' + ((session && session.access) || ''), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: np1 })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('refused');
+      try { localStorage.removeItem(ENTRY.key); localStorage.removeItem(ENTRY.salt); } catch (e) {}
+      saveSession(null); unlocked = false;
+      renderManagerLogin('الباسورد اتغير — ادخل بيه دلوقتي.');
+      toast('تم');
+    }).catch(function () { renderResetPass('مش عارف أحفظ الباسورد — اللينك ممكن يكون خلص. اطلب لينك جديد.'); });
     return true;
   }
   if (act === 'managerInviteForm') { renderManagerInvite(); return true; }
@@ -4916,6 +4968,19 @@ function startSync() {
 
 /* ---------- init ---------- */
 db = loadDb(false);
+var rec = recoveryFromHash();
+if (rec) {
+  session = { role: 'manager', access: rec.access_token, refresh: rec.refresh_token || '', exp: Date.now() + 1800000, email: '' };
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  try { localStorage.removeItem(ENTRY.key); localStorage.removeItem(ENTRY.salt); } catch (e) {}
+  applyRole('');
+  renderResetPass();
+  go('start');
+  window.addEventListener('scroll', function () {
+    var hd = document.querySelector('.hdr');
+    if (hd) hd.classList.toggle('scrolled', window.scrollY > 4);
+  }, { passive: true });
+} else {
 session = readSession();
 var hadData = false;
 try { hadData = !!localStorage.getItem(KEY) || !!localStorage.getItem(KEY_V1); } catch (e) {}
@@ -4952,6 +5017,7 @@ if (session && session.role === 'seller') {
   applyRole('');
   renderStart();
   go('start');
+}
 }
 applyTheme(currentTheme());
 window.addEventListener('scroll', function () {

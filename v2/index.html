@@ -802,7 +802,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v26';
+var BUILD = 'v27';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', short: 'البقالة', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -2367,6 +2367,7 @@ var KEY_SELLER = 'canteen.sellerdb.v1';
 var CODE_SALT = 0x6d;
 var session = null;
 var sdb = null;
+var hadDataAtBoot = false;
 var sellQ = '';
 var sellPick = null;
 
@@ -2617,7 +2618,8 @@ function openCustSheet(name) {
 function handleRoleAct(act, b) {
   if (act === 'pickManager') {
     saveSession({ role: 'manager' });
-    db = loadDb(true); applyRole('manager');
+    db = loadDb(hadDataAtBoot); applyRole('manager');
+    view.key = currentPeriod().key; view.src = 'grocery'; draft = newDraft('grocery'); refreshCatalogList();
     go('dash');
     return true;
   }
@@ -2707,7 +2709,8 @@ function openSellers() {
     var cls = s.off || now > s.to ? ' u' : (now < s.from ? ' w' : '');
     h += '<div class="li"><div class="ico">' + ICON.user + '</div><div class="b">' +
       '<div class="t">' + esc(s.name) + ' <span class="tag' + cls + '">' + state + '</span></div>' +
-      '<div class="s num">' + esc(s.phone) + ' · ' + dmy(s.from) + ' → ' + dmy(s.to) + '</div></div>' +
+      '<div class="s num">' + esc(s.phone) + '</div>' +
+      '<div class="s">' + dmy(s.from, true) + ' — ' + dmy(s.to, true) + '</div></div>' +
       '<button class="btn sm sec" data-act="sellerCode" data-id="' + s.id + '">الكود</button></div>';
   });
   h += '</div>';
@@ -2727,7 +2730,7 @@ function showSellerCode(id) {
   if (!s) return;
   var code = makeCode(s.phone, s.from, s.to);
   openSheet('<div class="sheet-h"><h3>' + esc(s.name) + '</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
-    '<div class="card"><div class="card-h"><h3>كود الدخول</h3><span class="tag">' + dmy(s.from) + ' → ' + dmy(s.to) + '</span></div>' +
+    '<div class="card"><div class="card-h"><h3>كود الدخول</h3><span class="tag">' + dmy(s.from, true) + ' — ' + dmy(s.to, true) + '</span></div>' +
     '<div class="codebox num">' + code + '</div>' +
     '<div class="kv" style="margin-top:10px"><span class="k">الرقم</span><span class="v num">' + esc(s.phone) + '</span></div>' +
     '<div class="note" style="margin:10px 0 0">ابعتله الرقم والكود. بيدخل من «بائع» في شاشة البداية. الكود مش بيشتغل على رقم تاني.</div>' +
@@ -2741,6 +2744,7 @@ db = loadDb(false);
 session = readSession();
 var hadData = false;
 try { hadData = !!localStorage.getItem(KEY) || !!localStorage.getItem(KEY_V1); } catch (e) {}
+hadDataAtBoot = hadData;
 if (!session && hadData) { saveSession({ role: 'manager' }); }
 var startHash = (location.hash || '').replace('#', '');
 if (startHash === 'expenses') startHash = 'invoices';

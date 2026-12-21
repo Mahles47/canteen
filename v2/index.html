@@ -806,7 +806,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v30';
+var BUILD = 'v31';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', short: 'البقالة', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -2026,6 +2026,7 @@ function openSettings() {
     '<div class="card" style="margin-bottom:12px">' +
       '<div class="card-h"><h3>البائعين</h3>' + ((db.sellers || []).length ? '<span class="tag">' + db.sellers.length + '</span>' : '<span class="tag u">0</span>') + '</div>' +
       '<button class="btn sec block" data-act="sellers">إدارة البائعين وأكواد الدخول</button>' +
+      '<button class="btn sec block" data-act="importSeller" style="margin-top:8px">وارد من البائع — استيراد</button>' +
     '</div>' +
     '<div class="card" style="margin-bottom:12px">' +
       '<div class="kv"><span class="k">الفواتير</span><span class="v num">' + db.invoices.length + '</span></div>' +
@@ -2133,6 +2134,8 @@ document.addEventListener('click', function (e) {
   if (act === 'openSealed') { view.range = { start: b.dataset.start, end: b.dataset.end }; view.all = false; go('reports'); return; }
   if (act === 'rangeSheet') { openRangeSheet(); return; }
   if (act === 'sellers') { openSellers(); return; }
+  if (act === 'importSeller') { importSheet(); return; }
+  if (act === 'doImport') { doImport(); return; }
   if (act === 'sellerCode') { showSellerCode(b.dataset.id); return; }
   if (act === 'copyCode') {
     try { navigator.clipboard.writeText(b.dataset.code); toast('اتنسخ'); } catch (e) { toast(b.dataset.code); }
@@ -2561,7 +2564,8 @@ function renderShift() {
   var h = '';
   if (!sh) {
     h += '<div class="card"><div class="empty">' + ICON.scale + '<div>مفيش وردية مفتوحة</div></div>' +
-      '<button class="btn pri block" data-act="openShiftSheet">افتح وردية</button></div>';
+      '<div class="btnrow"><button class="btn pri" data-act="openShiftSheet">افتح وردية</button>' +
+      '<button class="btn sec" data-act="exportSheet">تصدير</button></div></div>';
   } else {
     var t = shiftTotals(sh);
     h += '<div class="sstrip"><div class="scell"><i>بيع نقدي</i><b class="num">' + money(t.cash) + '</b></div>' +
@@ -2569,7 +2573,8 @@ function renderShift() {
       '<div class="scell"><i>تقريشات</i><b class="num">' + money(t.credit) + '</b></div></div>';
     h += '<div class="card"><div class="kv"><span class="k">بدأت بكاش</span><span class="v num">' + money(sh.openCash) + '</span></div>' +
       '<div class="kv"><span class="k">المفروض في الدرج</span><span class="v num">' + money(t.expected) + '</span></div>' +
-      '<button class="btn pri block" data-act="closeShiftSheet" style="margin-top:12px">اقفل الوردية</button></div>';
+      '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-act="closeShiftSheet">اقفل الوردية</button>' +
+      '<button class="btn sec" data-act="exportSheet">تصدير</button></div></div>';
   }
   var closed = (sdb.shifts || []).filter(function (x) { return x.closedAt; }).slice(-3).reverse();
   if (closed.length) {
@@ -2729,6 +2734,9 @@ function handleRoleAct(act, b) {
     openSellSheet(b.dataset.name); return true;
   }
   if (act === 'openShiftSheet') { openShiftSheet(); return true; }
+  if (act === 'exportSheet') { exportSheet(); return true; }
+  if (act === 'doExport') { doExport(); return true; }
+  if (act === 'doCopy') { doCopy(); return true; }
   if (act === 'openShift') {
     var cash0 = num(($('#sh-cash') || {}).value);
     sdb.shifts = sdb.shifts || [];
@@ -2851,6 +2859,163 @@ function showSellerCode(id) {
     '</div>');
 }
 
+
+/* =====================================================================
+   جسر التصدير والاستيراد بين البائع والمدير
+   ===================================================================== */
+var SYNC_VERSION = 1;
+
+function b64encode(bytes) {
+  var bin = '', chunk = 0x8000;
+  for (var i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(bin);
+}
+function b64decode(str) {
+  var bin = atob(str), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function packText(obj) {
+  var json = JSON.stringify(obj);
+  if (typeof CompressionStream === 'undefined') return Promise.resolve('C1' + b64encode(new TextEncoder().encode(json)));
+  return new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip')))
+    .arrayBuffer().then(function (buf) { return 'C2' + b64encode(new Uint8Array(buf)); });
+}
+function unpackText(text) {
+  var t = String(text || '').trim().replace(/\s+/g, '');
+  if (!t) return Promise.reject(new Error('فاضي'));
+  var tag = t.slice(0, 2), body = t.slice(2);
+  if (tag !== 'C1' && tag !== 'C2') return Promise.reject(new Error('الكود مش مفهوم'));
+  var bytes = b64decode(body);
+  if (tag === 'C1') return Promise.resolve(JSON.parse(new TextDecoder().decode(bytes)));
+  if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('المتصفح ده مش بيفك الضغط'));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')))
+    .arrayBuffer().then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+}
+
+/* --- عند البائع: يجهّز اللي لسه ما اتبعتش --- */
+function sellerPayload() {
+  var since = sdb.lastExport || 0;
+  var fresh = function (x) { return (x.ts || 0) > since; };
+  var sales = sdb.sales.filter(fresh);
+  var credits = sdb.credits.filter(fresh);
+  var collections = sdb.collections.filter(fresh);
+  var shifts = (sdb.shifts || []).filter(function (x) { return x.closedAt && (x.closedAt || 0) > since; });
+  return {
+    v: SYNC_VERSION,
+    t: 'canteen-sync',
+    seller: session.name,
+    phone: session.phone,
+    at: Date.now(),
+    s: sales.map(function (x) { return [x.id, x.ts || 0, x.date, x.item, x.qty, x.price, x.cost, x.pay === 'credit' ? 'c' : 'n', x.customer || '']; }),
+    c: credits.map(function (x) { return [x.id, x.customer, x.item, x.qty, x.amount, x.date, x.collected || 0, x.ts || 0]; }),
+    k: collections.map(function (x) { return [x.id, x.customer, x.amount, x.date, x.ts || 0]; }),
+    w: shifts.map(function (x) { return [x.id, x.date, x.openedTs || 0, x.openCash, x.closedAt || 0, x.closeCash || 0, x.expected || 0, x.diff || 0, x.salesCash || 0, x.salesCredit || 0, x.collected || 0, x.handoverName || '', x.handoverCash === undefined ? '' : x.handoverCash]; })
+  };
+}
+function exportSheet() {
+  var p = sellerPayload();
+  var n = p.s.length + p.c.length + p.k.length + p.w.length;
+  if (!n) {
+    openSheet('<div class="sheet-h"><h3>تصدير</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+      '<div class="card"><div class="empty">' + ICON.empty + '<div>مفيش حاجة جديدة تتصدّر</div></div></div>');
+    return;
+  }
+  openSheet('<div class="sheet-h"><h3>تصدير للمدير</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="card"><div class="kv"><span class="k">مبيعات</span><span class="v num">' + int(p.s.length) + '</span></div>' +
+    '<div class="kv"><span class="k">تقريشات</span><span class="v num">' + int(p.c.length) + '</span></div>' +
+    '<div class="kv"><span class="k">تحصيل</span><span class="v num">' + int(p.k.length) + '</span></div>' +
+    '<div class="kv"><span class="k">ورديات مقفولة</span><span class="v num">' + int(p.w.length) + '</span></div>' +
+    '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-act="doExport">ابعت</button>' +
+    '<button class="btn sec" data-act="doCopy">انسخ الكود</button></div>' +
+    '<div class="note" style="margin:10px 0 0">«ابعت» بيفتح واتساب أو أي تطبيق تختاره بالكود جوّه. المدير بيلزقه في الإعدادات ← وارد من البائع.</div></div>');
+}
+function doExport() {
+  packText(sellerPayload()).then(function (code) {
+    var text = 'حركة الكانتين — ' + (session.name || 'بائع') + '\n' + code;
+    if (navigator.share) { navigator.share({ title: 'حركة الكانتين', text: text }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(text); toast('اتنسخ — ابعته للمدير'); } catch (e) { toast('انسخ الكود من الشاشة'); }
+  }).catch(function (e) { toast('حصلت مشكلة في التصدير'); });
+}
+function doCopy() {
+  packText(sellerPayload()).then(function (code) {
+    try { navigator.clipboard.writeText(code); toast('الكود اتنسخ'); } catch (e) { toast('مش قادر ينسخ'); }
+  });
+}
+
+/* --- عند المدير: يستقبل ويدمج --- */
+function mergeSellerPayload(p) {
+  if (!p || p.t !== 'canteen-sync' || p.v !== SYNC_VERSION) throw new Error('الكود مش بتاع التطبيق');
+  var out = { sales: 0, credits: 0, collections: 0, shifts: 0, dup: 0 };
+  var sellerName = p.seller || 'بائع';
+  var phone = p.phone || '';
+  db.credits = db.credits || [];
+  db.collections = db.collections || [];
+  db.shifts = db.shifts || [];
+  var seenInvoice = {};
+  db.invoices.forEach(function (inv) { if (inv.srcId) seenInvoice[inv.srcId] = 1; });
+
+  (p.s || []).forEach(function (row) {
+    var id = row[0];
+    if (seenInvoice[id]) { out.dup++; return; }
+    var inv = {
+      id: 'ب-' + String(id).slice(-6),
+      srcId: id,
+      date: row[2] || null,
+      source: 'grocery',
+      seller: sellerName,
+      sellerPhone: phone,
+      pay: row[7] === 'c' ? 'credit' : 'cash',
+      customer: row[8] || '',
+      note: '',
+      lines: [{ item: row[3], type: T_DIRECT, cost: num(row[6]), qty: num(row[4]), price: num(row[5]), note: '' }]
+    };
+    db.invoices.push(inv);
+    seenInvoice[id] = 1;
+    out.sales++;
+  });
+  var seenCredit = {};
+  (db.credits || []).forEach(function (c) { if (c.srcId) seenCredit[c.srcId] = 1; });
+  (p.c || []).forEach(function (row) {
+    if (seenCredit[row[0]]) { out.dup++; return; }
+    db.credits.push({ srcId: row[0], customer: row[1], item: row[2], qty: num(row[3]), amount: num(row[4]), date: row[5], collected: num(row[6]), seller: sellerName });
+    seenCredit[row[0]] = 1;
+    out.credits++;
+  });
+  var seenCol = {};
+  (db.collections || []).forEach(function (c) { if (c.srcId) seenCol[c.srcId] = 1; });
+  (p.k || []).forEach(function (row) {
+    if (seenCol[row[0]]) { out.dup++; return; }
+    db.collections.push({ srcId: row[0], customer: row[1], amount: num(row[2]), date: row[3], ts: row[4] || 0, seller: sellerName });
+    seenCol[row[0]] = 1;
+    out.collections++;
+  });
+  var seenShift = {};
+  (db.shifts || []).forEach(function (x) { if (x.srcId) seenShift[x.srcId] = 1; });
+  (p.w || []).forEach(function (row) {
+    if (seenShift[row[0]]) { out.dup++; return; }
+    db.shifts.push({ srcId: row[0], date: row[1], openedTs: row[2], openCash: num(row[3]), closedAt: row[4], closeCash: num(row[5]), expected: num(row[6]), diff: num(row[7]), salesCash: num(row[8]), salesCredit: num(row[9]), collected: num(row[10]), handoverName: row[11] || '', handoverCash: row[12] === '' ? null : num(row[12]), seller: sellerName });
+    seenShift[row[0]] = 1;
+    out.shifts++;
+  });
+  persist();
+  return out;
+}
+function importSheet() {
+  openSheet('<div class="sheet-h"><h3>وارد من البائع</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="card"><div class="field"><label>الصق الكود اللي البائع بعته</label><textarea class="inp" id="imp-code" rows="4" style="height:auto;padding:10px" placeholder="C2..."></textarea></div>' +
+    '<button class="btn pri block" data-act="doImport" style="margin-top:10px">استيراد</button>' +
+    '<div class="note" style="margin:10px 0 0">بيضيف مبيعات البائع وتقريشاته وتحصيله ووردياته. مابيلمسش أي حاجة موجودة، ومابيكررش اللي اتستورد قبل كده.</div></div>');
+}
+function doImport() {
+  var code = (($('#imp-code') || {}).value || '');
+  unpackText(code).then(function (p) {
+    var r = mergeSellerPayload(p);
+    closeSheet();
+    render();
+    toast('اتضاف ' + r.sales + ' بيعة و' + r.credits + ' تقريشه' + (r.dup ? ' · ' + r.dup + ' مكرر' : ''));
+  }).catch(function (e) { toast(e && e.message ? e.message : 'الكود مش مفهوم'); });
+}
 /* ---------- init ---------- */
 db = loadDb(false);
 session = readSession();

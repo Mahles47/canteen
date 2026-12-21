@@ -683,6 +683,8 @@ svg{stroke-linecap:round;stroke-linejoin:round}
 /* small text link in a section header */
 .sec .sub.link{color:var(--emerald);font-weight:600}
 .lcard .lbody .btn.soft{height:40px;border-radius:12px;margin:4px 0 8px;font-size:13.5px}
+.lbody .btn.soft{height:42px;border-radius:12px;background:var(--emerald-soft);color:var(--emerald);font-weight:600;box-shadow:none;border:1px solid #d9e7e1}
+.lbody .btn.soft:active{background:#dcebe4}
 
 </style>
 </head>
@@ -746,7 +748,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v19';
+var BUILD = 'v20';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -1270,7 +1272,7 @@ function renderLog() {
   h += '<div class="seg">' + SRC_ORDER.map(function (k) {
     return '<button data-act="src" data-src="' + k + '" class="' + (k === src ? 'on' : '') + '">' + SOURCES[k].label + '</button>';
   }).join('') + '</div>';
-  if (!sealed) h += '<button class="btn pri block" data-act="newEntry" data-src="' + src + '" style="margin:12px 0 14px">' + ICON.plus + ' ' + def.add + '</button>';
+  if (!sealed) h += '<button class="btn soft block" data-act="newEntry" data-src="' + src + '" style="margin:12px 0 14px">' + ICON.plus + ' ' + def.add + '</button>';
   if (!inP.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش ' + def.label + ' في الفترة دي</div></div>';
   else sortedInvoices(inP).forEach(function (inv) {
     var x = agg(inv.lines);
@@ -1282,13 +1284,13 @@ function renderLog() {
   h += '</div></div>';
 
   h += '<div class="lcard' + (open === 'exp' ? ' open' : '') + '">' + cardHead('exp', 'النثريات', nath.length, nathT) + '<div class="lbody">';
-  if (!sealed) h += '<button class="btn sec block" data-act="addExpense" data-cat="نثريات" style="margin:12px 0 14px">' + ICON.plus + ' إضافة نثريات</button>';
+  if (!sealed) h += '<button class="btn soft block" data-act="addExpense" data-cat="نثريات" style="margin:12px 0 14px">' + ICON.plus + ' إضافة نثريات</button>';
   if (!nath.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش نثريات في الفترة دي</div></div>';
   else nath.forEach(function (e) { h += expRow(e); });
   h += '</div></div>';
 
   h += '<div class="lcard' + (open === 'waste' ? ' open' : '') + '">' + cardHead('waste', 'التوالف', waste.length, wasteT) + '<div class="lbody">';
-  if (!sealed) h += '<button class="btn sec block" data-act="addExpense" data-cat="' + WASTE + '" style="margin:12px 0 14px">' + ICON.plus + ' إضافة توالف</button>';
+  if (!sealed) h += '<button class="btn soft block" data-act="addExpense" data-cat="' + WASTE + '" style="margin:12px 0 14px">' + ICON.plus + ' إضافة توالف</button>';
   if (!waste.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش توالف في الفترة دي</div></div>';
   else waste.forEach(function (e) { h += expRow(e); });
   h += '</div></div>';

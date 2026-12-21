@@ -843,6 +843,11 @@ html[data-theme="dark"] .diff.over{background:var(--brass-soft);color:#e6cd97}
 /* v39: selected chip */
 .chip.on{background:var(--emerald);border-color:var(--emerald);color:#fff}
 .chip.on:active{background:var(--emerald);border-color:var(--emerald)}
+/* v40: breakdown rows inside the profit equation */
+.eq .erow.sub{border-bottom:0;padding:2px 0 2px 0;font-size:12.5px}
+.eq .erow.sub .sgn{background:transparent;border:0}
+.eq .erow.sub .k{color:var(--muted);padding-inline-start:26px}
+.eq .erow.sub b{color:var(--ink-2);font-weight:500}
 
 </style>
 </head>
@@ -2128,9 +2133,9 @@ function renderClosing() {
     erow('مبيعات فعلية', c.soldValue, '+') +
     erow('تكلفة اللي اتباع', c.soldCost, '-') +
     erow('الربح المحقق', c.soldProfit, '+') +
-    erow('منه بقالة', c.soldByCat.grocery, '+') +
-    erow('منه بوفيه', c.soldByCat.buffet, '+') +
-    erow('منه مصنعات', c.soldByCat.made, '+') +
+    erowSub('بقالة', c.soldByCat.grocery) +
+    erowSub('بوفيه', c.soldByCat.buffet) +
+    erowSub('مصنعات', c.soldByCat.made) +
     erow('النثريات والتوالف', c.expTotal, '-') +
     '<div class="etot"><span>صافي الربح المحقق</span><b class="num">' + money(c.netReal) + '</b></div>' +
     '<div class="note" style="margin:12px 0 0">التكلفة بتتحسب بنظام الدفعات: البضاعة القديمة بتخرج الأول بسعر شرائها، والجديدة بسعرها، فلو سعر الصنف غلي الربح مايتلخبطش. طريقة الفواتير (زي الأول): <b class="num">' + money(c.net) + '</b>.</div></div>' +
@@ -2185,6 +2190,9 @@ function erowId(k, v, sign, id) {
 function brow(k, v) { return '<div class="brow"><span class="k">' + k + '</span><b class="num">' + money(v) + '</b></div>'; }
 function erow(k, v, sign) {
   return '<div class="erow"><span class="sgn">' + sign + '</span><span class="k">' + k + '</span><b class="num">' + money(v) + '</b></div>';
+}
+function erowSub(k, v) {
+  return '<div class="erow sub"><span class="sgn"></span><span class="k">' + k + '</span><b class="num">' + money(v) + '</b></div>';
 }
 
 /* ---------- reports ---------- */

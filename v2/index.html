@@ -438,6 +438,9 @@ td.nm{white-space:nowrap;font-weight:600;text-overflow:ellipsis}
   .screen.on{display:block!important}
   .card{box-shadow:none;border:1px solid #ddd;break-inside:avoid;page-break-inside:avoid}
   .print-only{display:block!important}
+  .lbody{display:block!important}
+  .lcard{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+  .chev{display:none!important}
   .hero{background:#0b5c48!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .print-only{display:none}
@@ -558,6 +561,42 @@ button.pnc{background:none;border:0;padding:0;font-family:inherit;cursor:pointer
 .upbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upbar .btn.pri{background:#fff;color:#0b5c48;box-shadow:none}
 
+/* ===== compact dashboard ===== */
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
+.mcell{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-md);padding:9px 12px 10px;box-shadow:var(--sh-1)}
+.mcell i{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcell b{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
+.srow:last-child{border-bottom:0}
+.srow span{flex:1;min-width:0;font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow i{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+.srow b{font-size:14px;font-weight:600;min-width:74px;text-align:left}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line-2);font-size:13.5px}
+.trow:last-child{border-bottom:0}
+.trow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== stacked cards page ===== */
+.lcard{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:var(--sh-1);margin-bottom:10px;overflow:hidden}
+.lhead{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;padding:14px 16px;font-family:inherit;cursor:pointer}
+.lt{flex:1;text-align:right;font-size:14.5px;font-weight:600;color:var(--ink)}
+.lc{font-size:11.5px;color:var(--muted);background:var(--paper);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.lv{font-size:14.5px;font-weight:600;color:var(--emerald);white-space:nowrap}
+.chev{display:grid;place-items:center;width:18px;height:18px;flex:0 0 auto;transition:transform .18s}
+.chev svg{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lcard.open .chev{transform:rotate(180deg)}
+.lbody{display:none;padding:0 12px 12px;border-top:1px solid var(--line-2);padding-top:12px}
+.lcard.open .lbody{display:block}
+
+.strip.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}
+.strip.three .it{flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-bottom:0}
+.strip.three .it:not(:last-child){border-inline-end:1px solid var(--line-2)}
+.strip.three .it .v{font-size:14px}
+.lcard .lbody .trow:first-child{padding-top:2px}
+.note.compact{font-size:11.5px;line-height:1.6;padding:9px 12px;margin-bottom:10px}
+
+.lsub{padding:10px 14px 4px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line-2)}
+.lsub .num{font-weight:600;color:var(--ink-2)}
+
 </style>
 </head>
 <body>
@@ -578,7 +617,6 @@ button.pnc{background:none;border:0;padding:0;font-family:inherit;cursor:pointer
   <section id="screen-dash" class="screen"></section>
   <section id="screen-invoices" class="screen"></section>
   <section id="screen-entry" class="screen"></section>
-  <section id="screen-expenses" class="screen"></section>
   <section id="screen-closing" class="screen"></section>
   <section id="screen-reports" class="screen"></section>
 </main>
@@ -588,10 +626,7 @@ button.pnc{background:none;border:0;padding:0;font-family:inherit;cursor:pointer
     <svg viewBox="0 0 24 24"><path d="M4 19.5V11M10 19.5V5M16 19.5v-6M21.5 19.5h-19"/></svg><span>الرئيسية</span>
   </button>
   <button class="tab" data-act="go" data-screen="invoices">
-    <svg viewBox="0 0 24 24"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M12 8.5v6M9 11.5h6"/></svg><span>الفواتير</span>
-  </button>
-  <button class="tab" data-act="go" data-screen="expenses">
-    <svg viewBox="0 0 24 24"><path d="M3.5 7.5h17v12h-17z"/><path d="M3.5 7.5 5.5 4h13l2 3.5"/><circle cx="12" cy="13.5" r="2.3"/></svg><span>النثريات</span>
+    <svg viewBox="0 0 24 24"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg><span>الحركة</span>
   </button>
   <button class="tab" data-act="go" data-screen="closing">
     <svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12"/><path d="M4 8h6l-3 6a3 3 0 0 0 6 0L10 8"/><path d="M14 8h6l-3 6a3 3 0 0 0 6 0l-3-6"/></svg><span>التقفيل</span>
@@ -606,8 +641,7 @@ button.pnc{background:none;border:0;padding:0;font-family:inherit;cursor:pointer
 <datalist id="itemsList"></datalist>
 
 <script>
-window.SEED = {"invoices":[{"id":"فاتورة-01","date":"2026-11-08","note":"","lines":[{"item":"شيبسي","type":"بيع مباشر","cost":1440,"qty":144,"price":11,"note":""},{"item":"مياه","type":"بيع مباشر","cost":1875,"qty":180,"price":11.5,"note":""},{"item":"مناديل","type":"بيع مباشر","cost":240,"qty":120,"price":2.5,"note":""},{"item":"عيش","type":"بيع مباشر","cost":100,"qty":50,"price":2.25,"note":""},{"item":"كانز","type":"بيع مباشر","cost":720,"qty":48,"price":16,"note":""},{"item":"بسكويت","type":"بيع مباشر","cost":350,"qty":72,"price":6,"note":""},{"item":"كيكة","type":"ربح مجمع","cost":850,"qty":1,"price":888,"note":"ربح مجمع — أُدخلت الكمية 1 لتفادي خطأ #DIV/0!"},{"item":"مكن حلاقة","type":"بيع مباشر","cost":225,"qty":50,"price":6,"note":""},{"item":"عصير","type":"بيع مباشر","cost":250,"qty":27,"price":10,"note":""}]},{"id":"فاتورة-02","date":"2026-11-10","note":"","lines":[{"item":"جبنة","type":"بيع مباشر","cost":650,"qty":27,"price":28,"note":""},{"item":"سكر","type":"مكون خام (لا يُجمع)","cost":70,"qty":null,"price":null,"note":"ربح مجمع — مكون لكوب الشاي"},{"item":"فتلة شاي","type":"مكون خام (لا يُجمع)","cost":75,"qty":null,"price":null,"note":"ربح مجمع — مكون لكوب الشاي"},{"item":"كوب","type":"مكون خام (لا يُجمع)","cost":70,"qty":null,"price":null,"note":"ربح مجمع — مكون لكوب الشاي"},{"item":"كوب شاي","type":"منتج مركب","cost":215,"qty":100,"price":4,"note":"تجميع تكلفة السكر + فتلة الشاي + الكوب"},{"item":"تونة","type":"بيع مباشر","cost":1600,"qty":48,"price":36,"note":""},{"item":"زيت","type":"مكون خام (لا يُجمع)","cost":80,"qty":null,"price":null,"note":"ربح مجمع — مكون لساندوتش البيض"},{"item":"ملح","type":"مكون خام (لا يُجمع)","cost":5,"qty":null,"price":null,"note":"ربح مجمع — مكون لساندوتش البيض"},{"item":"بيض","type":"مكون خام (لا يُجمع)","cost":300,"qty":null,"price":null,"note":"ربح مجمع — مكون لساندوتش البيض"},{"item":"عيش","type":"مكون خام (لا يُجمع)","cost":120,"qty":null,"price":null,"note":"ربح مجمع — مكون لساندوتش البيض"},{"item":"ساندوتش بيض","type":"منتج مركب","cost":505,"qty":60,"price":9,"note":"تجميع تكلفة الزيت + الملح + البيض + العيش"},{"item":"عيش","type":"بيع مباشر","cost":30,"qty":15,"price":2.25,"note":""}]},{"id":"فاتورة-03","date":"2026-11-19","note":"","lines":[{"item":"بريك","type":"بيع مباشر","cost":345,"qty":36,"price":11,"note":""},{"item":"شيبسي","type":"بيع مباشر","cost":180,"qty":18,"price":11,"note":""},{"item":"إندومي","type":"بيع مباشر","cost":200,"qty":40,"price":7,"note":""},{"item":"جبنة","type":"بيع مباشر","cost":650,"qty":27,"price":28,"note":""},{"item":"هوهوز","type":"بيع مباشر","cost":330,"qty":36,"price":10,"note":""},{"item":"تونكيز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":""},{"item":"بسكويت","type":"بيع مباشر","cost":174,"qty":36,"price":6,"note":""},{"item":"عصير","type":"بيع مباشر","cost":250,"qty":27,"price":10,"note":""}]},{"id":"فاتورة-04","date":"2026-11-23","note":"","lines":[{"item":"مياه","type":"بيع مباشر","cost":750,"qty":72,"price":11.5,"note":""},{"item":"شيبسي","type":"بيع مباشر","cost":720,"qty":72,"price":11,"note":""},{"item":"شيتوس","type":"بيع مباشر","cost":200,"qty":20,"price":11,"note":""},{"item":"عصير","type":"بيع مباشر","cost":250,"qty":27,"price":10,"note":""},{"item":"تونكيز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":""},{"item":"هوهوز","type":"بيع مباشر","cost":440,"qty":48,"price":10,"note":""},{"item":"بسكويت","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""},{"item":"نسكافيه","type":"بيع مباشر","cost":160,"qty":24,"price":8,"note":""},{"item":"قهوة","type":"بيع مباشر","cost":35,"qty":1,"price":40,"note":""},{"item":"مندولين","type":"بيع مباشر","cost":110,"qty":24,"price":6,"note":""},{"item":"بسكويت عجوة","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""},{"item":"أوكسي","type":"بيع مباشر","cost":240,"qty":24,"price":11,"note":""},{"item":"عيش","type":"بيع مباشر","cost":50,"qty":25,"price":2.25,"note":""}]},{"id":"فاتورة-05","date":"2026-11-26","note":"","lines":[{"item":"هوهوز","type":"بيع مباشر","cost":440,"qty":48,"price":10,"note":""},{"item":"كانز","type":"بيع مباشر","cost":360,"qty":24,"price":16,"note":""}]},{"id":"فاتورة-06","date":"2026-11-28","note":"","lines":[{"item":"مياه","type":"بيع مباشر","cost":250,"qty":24,"price":11.5,"note":""},{"item":"شيبسي","type":"بيع مباشر","cost":360,"qty":36,"price":11,"note":""},{"item":"بيض","type":"بيع مباشر","cost":150,"qty":30,"price":7,"note":""},{"item":"عيش","type":"بيع مباشر","cost":50,"qty":25,"price":2.25,"note":""}]},{"id":"فاتورة-07","date":"2026-12-01","note":"","lines":[{"item":"مياه","type":"بيع مباشر","cost":250,"qty":24,"price":11.5,"note":"تصحيح تكلفة الشراء من 58 إلى 250 لتطابق الربح والإجمالي"},{"item":"هوهوز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":"تصحيح تكلفة الشراء من 58 إلى 220 لتطابق الربح والإجمالي"},{"item":"بسكويت سادة","type":"بيع مباشر","cost":58,"qty":6,"price":11,"note":"تصحيح إجمالي البيع من 6 إلى 66 لتطابق الربح"},{"item":"تونكيز","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""},{"item":"تونة","type":"بيع مباشر","cost":840,"qty":24,"price":36,"note":""},{"item":"جبنة عبورلاند","type":"بيع مباشر","cost":770,"qty":27,"price":30,"note":""}]},{"id":"فاتورة-08","date":"2026-12-03","note":"","lines":[{"item":"مياه","type":"بيع مباشر","cost":875,"qty":84,"price":11.5,"note":""},{"item":"كانز","type":"بيع مباشر","cost":360,"qty":24,"price":16,"note":""},{"item":"عصير جهينة","type":"بيع مباشر","cost":250,"qty":27,"price":10,"note":""},{"item":"بيض","type":"بيع مباشر","cost":300,"qty":60,"price":7,"note":""},{"item":"نسكافيه","type":"بيع مباشر","cost":160,"qty":24,"price":8,"note":""},{"item":"هوهوز","type":"بيع مباشر","cost":110,"qty":24,"price":6,"note":""},{"item":"تونكيز صغير","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""},{"item":"تونكيز كبير","type":"بيع مباشر","cost":110,"qty":24,"price":6,"note":""},{"item":"بسكويت سادة","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""},{"item":"عيش","type":"بيع مباشر","cost":30,"qty":15,"price":2.25,"note":""}]},{"id":"فاتورة-09","date":"2026-12-05","note":"","lines":[{"item":"هوهوز","type":"بيع مباشر","cost":110,"qty":12,"price":10,"note":""},{"item":"بيض","type":"بيع مباشر","cost":300,"qty":60,"price":6,"note":""},{"item":"شيبسي","type":"بيع مباشر","cost":720,"qty":72,"price":11,"note":""},{"item":"مياه","type":"بيع مباشر","cost":125,"qty":12,"price":11.5,"note":""}]},{"id":"فاتورة-10","date":"2026-12-07","note":"","lines":[{"item":"عصير جهينة","type":"بيع مباشر","cost":250,"qty":27,"price":10,"note":""},{"item":"بسكويت شمعدان","type":"بيع مباشر","cost":58,"qty":6,"price":11,"note":""},{"item":"بسكويت عجوة","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""},{"item":"تونكيز","type":"بيع مباشر","cost":58,"qty":12,"price":6,"note":""}]},{"id":"فاتورة-11","date":null,"note":"","lines":[{"item":"هوهوز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":"تاريخ الفاتورة غير مسجل بالمستند الأصلي"},{"item":"تونكيز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":""},{"item":"عصير جهينة","type":"بيع مباشر","cost":250,"qty":27,"price":10,"note":""},{"item":"جبنة المراعي","type":"بيع مباشر","cost":740,"qty":27,"price":28,"note":""},{"item":"شيبسي","type":"بيع مباشر","cost":360,"qty":36,"price":11,"note":""},{"item":"مياه","type":"بيع مباشر","cost":500,"qty":48,"price":11.5,"note":""},{"item":"بسكويت عجوة","type":"بيع مباشر","cost":174,"qty":36,"price":6,"note":""}]},{"id":"فاتورة-12","date":null,"note":"","lines":[{"item":"هوهوز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":"تاريخ الفاتورة غير مسجل بالمستند الأصلي"},{"item":"تونكيز","type":"بيع مباشر","cost":220,"qty":48,"price":6,"note":""},{"item":"شيبسي","type":"بيع مباشر","cost":540,"qty":54,"price":11,"note":""},{"item":"مياه","type":"بيع مباشر","cost":500,"qty":48,"price":11.5,"note":""},{"item":"بريل","type":"بيع مباشر","cost":40,"qty":1,"price":40,"note":""}]},{"id":"فاتورة-13","date":"2026-12-17","note":"","lines":[{"item":"بيض","type":"بيع مباشر","cost":450,"qty":90,"price":6,"note":""},{"item":"حلاوة","type":"بيع مباشر","cost":325,"qty":30,"price":12,"note":""}]},{"id":"فاتورة-14","date":"2026-12-18","note":"","lines":[{"item":"كانز","type":"بيع مباشر","cost":360,"qty":24,"price":16,"note":""},{"item":"عيش","type":"بيع مباشر","cost":87.5,"qty":35,"price":2.75,"note":"تم التعديل: شراء الرغيف 2.50 ج.م. (87.50) وبيع 2.75 ج.م. (96.25) بربح 8.75 ج.م."}]}],"expenses":[{"id":"م-01","date":null,"cat":"ضيافة","desc":"ضيافة","qty":null,"amount":110,"note":"مسجل بصفحة الملاحظات في المستند الأصلي"},{"id":"م-02","date":null,"cat":"أدوات مكتبية","desc":"كشاكيل","qty":null,"amount":30,"note":"مسجل بصفحة الملاحظات في المستند الأصلي"},{"id":"م-03","date":null,"cat":"أدوات نظافة","desc":"مقشة","qty":null,"amount":30,"note":"مسجل بصفحة الملاحظات في المستند الأصلي"}]};
-
+window.SEED = {"invoices": [{"id": "فاتورة-01", "date": "2026-11-08", "note": "", "lines": [{"item": "شيبسي", "type": "بيع مباشر", "cost": 1440, "qty": 144, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 1875, "qty": 180, "price": 11.5, "note": ""}, {"item": "مناديل", "type": "بيع مباشر", "cost": 240, "qty": 120, "price": 2.5, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 100, "qty": 50, "price": 2.25, "note": ""}, {"item": "كانز", "type": "بيع مباشر", "cost": 720, "qty": 48, "price": 16, "note": ""}, {"item": "بسكويت", "type": "بيع مباشر", "cost": 350, "qty": 72, "price": 6, "note": ""}, {"item": "كيكة", "type": "ربح مجمع", "cost": 850, "qty": 1, "price": 888, "note": "ربح مجمع — أُدخلت الكمية 1 لتفادي خطأ #DIV/0!"}, {"item": "مكن حلاقة", "type": "بيع مباشر", "cost": 225, "qty": 50, "price": 6, "note": ""}, {"item": "عصير", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}]}, {"id": "فاتورة-02", "date": "2026-11-10", "note": "", "lines": [{"item": "جبنة", "type": "بيع مباشر", "cost": 650, "qty": 27, "price": 28, "note": ""}, {"item": "سكر", "type": "مكون خام (لا يُجمع)", "cost": 70, "qty": null, "price": null, "note": "ربح مجمع — مكون لكوب الشاي"}, {"item": "فتلة شاي", "type": "مكون خام (لا يُجمع)", "cost": 75, "qty": null, "price": null, "note": "ربح مجمع — مكون لكوب الشاي"}, {"item": "كوب", "type": "مكون خام (لا يُجمع)", "cost": 70, "qty": null, "price": null, "note": "ربح مجمع — مكون لكوب الشاي"}, {"item": "كوب شاي", "type": "منتج مركب", "cost": 215, "qty": 100, "price": 4, "note": "تجميع تكلفة السكر + فتلة الشاي + الكوب"}, {"item": "تونة", "type": "بيع مباشر", "cost": 1600, "qty": 48, "price": 36, "note": ""}, {"item": "زيت", "type": "مكون خام (لا يُجمع)", "cost": 80, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "ملح", "type": "مكون خام (لا يُجمع)", "cost": 5, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "بيض", "type": "مكون خام (لا يُجمع)", "cost": 300, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "عيش", "type": "مكون خام (لا يُجمع)", "cost": 120, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "ساندوتش بيض", "type": "منتج مركب", "cost": 505, "qty": 60, "price": 9, "note": "تجميع تكلفة الزيت + الملح + البيض + العيش"}, {"item": "عيش", "type": "بيع مباشر", "cost": 30, "qty": 15, "price": 2.25, "note": ""}]}, {"id": "فاتورة-03", "date": "2026-11-19", "note": "", "lines": [{"item": "بريك", "type": "بيع مباشر", "cost": 345, "qty": 36, "price": 11, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 180, "qty": 18, "price": 11, "note": ""}, {"item": "إندومي", "type": "بيع مباشر", "cost": 200, "qty": 40, "price": 7, "note": ""}, {"item": "جبنة", "type": "بيع مباشر", "cost": 650, "qty": 27, "price": 28, "note": ""}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 330, "qty": 36, "price": 10, "note": ""}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "بسكويت", "type": "بيع مباشر", "cost": 174, "qty": 36, "price": 6, "note": ""}, {"item": "عصير", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}]}, {"id": "فاتورة-04", "date": "2026-11-23", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 750, "qty": 72, "price": 11.5, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 720, "qty": 72, "price": 11, "note": ""}, {"item": "شيتوس", "type": "بيع مباشر", "cost": 200, "qty": 20, "price": 11, "note": ""}, {"item": "عصير", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 440, "qty": 48, "price": 10, "note": ""}, {"item": "بسكويت", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "نسكافيه", "type": "بيع مباشر", "cost": 160, "qty": 24, "price": 8, "note": ""}, {"item": "قهوة", "type": "بيع مباشر", "cost": 35, "qty": 1, "price": 40, "note": ""}, {"item": "مندولين", "type": "بيع مباشر", "cost": 110, "qty": 24, "price": 6, "note": ""}, {"item": "بسكويت عجوة", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "أوكسي", "type": "بيع مباشر", "cost": 240, "qty": 24, "price": 11, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 50, "qty": 25, "price": 2.25, "note": ""}]}, {"id": "فاتورة-05", "date": "2026-11-26", "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 440, "qty": 48, "price": 10, "note": ""}, {"item": "كانز", "type": "بيع مباشر", "cost": 360, "qty": 24, "price": 16, "note": ""}]}, {"id": "فاتورة-06", "date": "2026-11-28", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 250, "qty": 24, "price": 11.5, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 360, "qty": 36, "price": 11, "note": ""}, {"item": "بيض", "type": "بيع مباشر", "cost": 150, "qty": 30, "price": 7, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 50, "qty": 25, "price": 2.25, "note": ""}]}, {"id": "فاتورة-07", "date": "2026-12-01", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 250, "qty": 24, "price": 11.5, "note": "تصحيح تكلفة الشراء من 58 إلى 250 لتطابق الربح والإجمالي"}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": "تصحيح تكلفة الشراء من 58 إلى 220 لتطابق الربح والإجمالي"}, {"item": "بسكويت سادة", "type": "بيع مباشر", "cost": 58, "qty": 6, "price": 11, "note": "تصحيح إجمالي البيع من 6 إلى 66 لتطابق الربح"}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "تونة", "type": "بيع مباشر", "cost": 840, "qty": 24, "price": 36, "note": ""}, {"item": "جبنة عبورلاند", "type": "بيع مباشر", "cost": 770, "qty": 27, "price": 30, "note": ""}]}, {"id": "فاتورة-08", "date": "2026-12-03", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 875, "qty": 84, "price": 11.5, "note": ""}, {"item": "كانز", "type": "بيع مباشر", "cost": 360, "qty": 24, "price": 16, "note": ""}, {"item": "عصير جهينة", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "بيض", "type": "بيع مباشر", "cost": 300, "qty": 60, "price": 7, "note": ""}, {"item": "نسكافيه", "type": "بيع مباشر", "cost": 160, "qty": 24, "price": 8, "note": ""}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 110, "qty": 24, "price": 6, "note": ""}, {"item": "تونكيز صغير", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "تونكيز كبير", "type": "بيع مباشر", "cost": 110, "qty": 24, "price": 6, "note": ""}, {"item": "بسكويت سادة", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 30, "qty": 15, "price": 2.25, "note": ""}]}, {"id": "فاتورة-09", "date": "2026-12-05", "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 110, "qty": 12, "price": 10, "note": ""}, {"item": "بيض", "type": "بيع مباشر", "cost": 300, "qty": 60, "price": 6, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 720, "qty": 72, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 125, "qty": 12, "price": 11.5, "note": ""}]}, {"id": "فاتورة-10", "date": "2026-12-07", "note": "", "lines": [{"item": "عصير جهينة", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "بسكويت شمعدان", "type": "بيع مباشر", "cost": 58, "qty": 6, "price": 11, "note": ""}, {"item": "بسكويت عجوة", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}]}, {"id": "فاتورة-11", "date": null, "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": "تاريخ الفاتورة غير مسجل بالمستند الأصلي"}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "عصير جهينة", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "جبنة المراعي", "type": "بيع مباشر", "cost": 740, "qty": 27, "price": 28, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 360, "qty": 36, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 500, "qty": 48, "price": 11.5, "note": ""}, {"item": "بسكويت عجوة", "type": "بيع مباشر", "cost": 174, "qty": 36, "price": 6, "note": ""}]}, {"id": "فاتورة-12", "date": null, "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": "تاريخ الفاتورة غير مسجل بالمستند الأصلي"}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 540, "qty": 54, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 500, "qty": 48, "price": 11.5, "note": ""}, {"item": "بريل", "type": "بيع مباشر", "cost": 40, "qty": 1, "price": 40, "note": ""}]}, {"id": "فاتورة-13", "date": "2026-12-17", "note": "", "lines": [{"item": "بيض", "type": "بيع مباشر", "cost": 450, "qty": 90, "price": 6, "note": ""}, {"item": "حلاوة", "type": "بيع مباشر", "cost": 325, "qty": 30, "price": 12, "note": ""}]}, {"id": "فاتورة-14", "date": "2026-12-18", "note": "", "lines": [{"item": "كانز", "type": "بيع مباشر", "cost": 360, "qty": 24, "price": 16, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 87.5, "qty": 35, "price": 2.75, "note": "تم التعديل: شراء الرغيف 2.50 ج.م. (87.50) وبيع 2.75 ج.م. (96.25) بربح 8.75 ج.م."}]}], "expenses": [{"id": "م-01", "date": null, "cat": "ضيافة", "desc": "ضيافة", "qty": null, "amount": 110, "note": "مسجل بصفحة الملاحظات في المستند الأصلي"}, {"id": "م-02", "date": null, "cat": "أدوات مكتبية", "desc": "كشاكيل", "qty": null, "amount": 30, "note": "مسجل بصفحة الملاحظات في المستند الأصلي"}, {"id": "م-03", "date": null, "cat": "أدوات نظافة", "desc": "مقشة", "qty": null, "amount": 30, "note": "مسجل بصفحة الملاحظات في المستند الأصلي"}]};
 </script>
 <script>
 /* الكانتين — فواتير وأرباح · الإصدار 2 */
@@ -625,7 +659,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v15';
+var BUILD = 'v16';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -648,6 +682,7 @@ var ICON = {
   empty: '<svg viewBox="0 0 24 24"><path d="M5 3.5h14v17l-2.3-1.6L14.4 20 12 18.4 9.6 20l-2.3-1.5L5 20.5z"/><path d="M9 9h6M9 13h4"/></svg>',
   scale: '<svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12"/><path d="M4 8h6l-3 6a3 3 0 0 0 6 0L10 8"/><path d="M14 8h6l-3 6a3 3 0 0 0 6 0l-3-6"/></svg>',
   left: '<svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg>',
+  caret: '<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>',
   cal: '<svg viewBox="0 0 24 24"><path d="M4 6.5h16v13H4z"/><path d="M4 10.5h16M8 4.5v3.5M16 4.5v3.5"/></svg>',
   right: '<svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg>'
 };
@@ -746,7 +781,7 @@ function undNoteHTML(c) {
     parts.push(int(ui.length) + ' فاتورة غير مؤرخة (مبيعات <b class="num">' + money(us.sales) + '</b> — شراء <b class="num">' + money(us.purch) + '</b>)');
   }
   if (ue.length) parts.push(int(ue.length) + ' نثريات غير مؤرخة (<b class="num">' + money(ue.reduce(function (s, e) { return s + expAmt(e); }, 0)) + '</b>)');
-  return '<div class="note">الأرقام دي ضامّة ' + parts.join(' و') + '، عشان الإجمالي يطابق ملفه. <b>مفيش أي تاريخ اتغيّر.</b></div>';
+  return '<div class="note compact">الأرقام دي ضامّة ' + parts.join(' و') + '، عشان الإجمالي يطابق ملفه. <b>مفيش أي تاريخ اتغيّر.</b></div>';
 }
 function periodShort(p) {
   var y1 = p.start.slice(0, 4), y2 = p.end.slice(0, 4);
@@ -1059,79 +1094,29 @@ function pnHTML(p) {
 /* ---------- dashboard ---------- */
 function renderDash() {
   var p = viewPeriod(), c = periodCalc(p);
-  var items = itemStats(allLines(c.invs)).slice(0, 5);
   var h = '';
 
   h += pnHTML(p);
 
-  h += '<div class="hero">' +
-    '<div class="spark">' + sparkline(periodKeysWithData().slice(0, 6).reverse().map(function (k) { return periodCalc(periodByKey(k)).sales; })) + '</div>' +
-    '<div class="lbl">صافي الربح</div>' +
+  h += '<div class="hero slim"><div class="lbl">صافي الربح</div>' +
     '<div class="big"><span class="num">' + money(c.net) + '</span><small>ج.م</small></div>' +
     '<div class="foot"><span class="badge">هامش <span class="num">' + pct(c.sales ? c.net / c.sales : 0) + '</span></span>' +
-    '<span>بعد خصم <span class="num">' + money(c.expTotal) + '</span> نثريات' + (c.closeStock ? ' و<span class="num">' + money(c.closeStock) + '</span> بضاعة' : '') + '</span></div>' +
+    '<span>بعد خصم <span class="num">' + money(c.expTotal) + '</span>' + (c.closeStock ? ' و<span class="num">' + money(c.closeStock) + '</span> بضاعة' : '') + '</span></div></div>';
+
+  h += '<div class="mgrid">' +
+    '<div class="mcell"><i>المبيعات</i><b class="num">' + money(c.sales) + '</b></div>' +
+    '<div class="mcell"><i>المشتريات</i><b class="num">' + money(c.st.grocery.cost + c.st.buffet.cost + c.st.made.cost) + '</b></div>' +
+    '<div class="mcell"><i>ربح البضاعة</i><b class="num pos">' + money(c.profit) + '</b></div>' +
+    '<div class="mcell"><i>النثريات والتوالف</i><b class="num">' + money(c.expTotal) + '</b></div>' +
     '</div>';
 
-  h += '<div class="card nlist">' +
-    nrow('المبيعات', money(c.sales)) +
-    nrow('المشتريات', money(c.st.grocery.cost + c.st.buffet.cost + c.st.made.cost)) +
-    nrow('ربح البضاعة', money(c.profit), 'pos') +
-    nrow('النثريات والتوالف', money(c.expTotal)) +
-    '<div class="nfoot">' +
-      '<div><i>فواتير</i><b class="num">' + int(c.invCount) + '</b></div>' +
-      '<div><i>قطع</i><b class="num">' + int(c.pieces) + '</b></div>' +
-      '<div><i>هامش البضاعة</i><b class="num">' + pct(c.gm) + '</b></div>' +
-    '</div>' +
+  h += '<div class="strip three">' +
+    it('فواتير', '<span class="num">' + int(c.invCount) + '</span>') +
+    it('قطع', '<span class="num">' + int(c.pieces) + '</span>') +
+    it('هامش البضاعة', '<span class="num">' + pct(c.gm) + '</span>') +
     '</div>';
 
   h += undNoteHTML(c);
-
-  h += '<div class="sec"><h2>المصادر</h2><span class="sub">مبيعات وربح</span></div><div class="card srcs">';
-  SRC_ORDER.forEach(function (k) {
-    var s = c.st[k], def = SOURCES[k];
-    h += '<div class="srcrow"><div class="ico">' + SRC_ICON[k] + '</div>' +
-      '<div class="b"><div class="t">' + def.label + ' <span class="u">' + def.sub + '</span></div>' +
-      '<div class="s">مبيعات <span class="num">' + money(s.sales) + '</span>' + (s.count ? ' · ' + int(s.count) + ' فاتورة' : '') + '</div></div>' +
-      '<div class="amt"><span class="num">' + money(s.profit) + '</span><i>ربح</i></div></div>';
-  });
-  h += '</div>';
-
-  var keys = p.custom ? [] : periodKeysWithData();
-  if (keys.length) {
-    var rows = keys.slice(0, 5).map(function (k) { return periodCalc(periodByKey(k)); });
-    var maxS = Math.max.apply(null, rows.map(function (r) { return r.sales; }).concat([1]));
-    h += '<div class="sec"><h2>الفترات</h2></div><div class="card">';
-    rows.forEach(function (r) {
-      h += '<div class="mrow">' +
-        '<div class="top"><div class="ml"><div class="m">' + periodShort(r.p) + '</div>' +
-        '<div class="mc">' + invLabel(r.invCount) + '</div></div>' +
-        '<div class="net ' + (r.net >= 0 ? 'pos' : 'neg') + '"><span class="num">' + money(r.net) + '</span></div></div>' +
-        '<div class="track"><div class="fill" style="width:' + Math.max(2, (r.sales / maxS) * 100).toFixed(1) + '%"></div></div>' +
-        '<div class="meta"><span>مبيعات <b class="num">' + money(r.sales) + '</b></span><span>نثريات <b class="num">' + money(r.expTotal) + '</b></span></div>' +
-        '</div>';
-    });
-    var ud = undatedInvoices();
-    if (ud.length) {
-      var ua = agg(allLines(ud));
-      h += '<div class="mrow"><div class="top"><div class="ml"><div class="m">' + UNDATED + '</div>' +
-        '<div class="mc">' + invLabel(ud.length) + '</div></div>' +
-        '<div class="net pos"><span class="num">' + money(ua.gross) + '</span></div></div>' +
-        '<div class="meta"><span>مبيعات <b class="num">' + money(ua.sales) + '</b></span><span>' + (c.undatedInv ? 'مضمومة للفترة' : 'برّه الفترات') + '</span></div></div>';
-    }
-    h += '</div>';
-  }
-
-  if (items.length) {
-    var maxP = Math.max.apply(null, items.map(function (x) { return x.profit; }).concat([1]));
-    h += '<div class="sec"><h2>أعلى الأصناف ربحًا</h2></div><div class="card">';
-    items.forEach(function (x, i) {
-      h += '<div class="rank"><div class="idx">' + (i + 1) + '</div><div class="body">' +
-        '<div class="name"><span>' + esc(x.name) + '</span><span class="num">' + money(x.profit) + '</span></div>' +
-        '<div class="track"><div class="fill" style="width:' + Math.max(3, (x.profit / maxP) * 100).toFixed(1) + '%"></div></div>' +
-        '</div></div>';
-    });
-    h += '</div>';
-  }
 
   $('#screen-dash').innerHTML = h;
 }
@@ -1140,53 +1125,73 @@ function nrow(k, v, cls) {
 }
 
 /* ---------- invoices list ---------- */
-function renderInvoices() {
-  var p = viewPeriod(), src = view.src || 'grocery';
+function renderInvoices() { renderLog(); }
+
+function cardHead(key, title, count, total) {
+  return '<button class="lhead" data-act="toggleCard" data-card="' + key + '">' +
+    '<span class="lt">' + title + '</span>' +
+    '<span class="lc num">' + int(count) + '</span>' +
+    '<span class="lv num">' + money(total) + '</span>' +
+    '<span class="chev">' + ICON.caret + '</span>' +
+    '</button>';
+}
+function expRow(e) {
+  return '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
+    '<div class="t">' + esc(e.desc) + (e.cat && e.cat !== e.desc ? ' <span class="tag' + (e.cat === WASTE ? ' w' : '') + '">' + esc(e.cat) + '</span>' : '') + '</div>' +
+    '<div class="s">' + fmtDate(e.date) + (num(e.qty) ? ' · <span class="num">' + num(e.qty) + '</span> × <span class="num">' + money(num(e.amount)) + '</span>' : '') + '</div></div>' +
+    '<div class="amt"><span class="num">' + money(expAmt(e)) + '</span></div>' +
+    '<button class="delbtn" data-act="delExpense" data-id="' + esc(e.id) + '" aria-label="حذف">' + ICON.trash + '</button></div>';
+}
+
+function renderLog() {
+  var p = viewPeriod(), c = periodCalc(p);
+  var src = view.src || 'grocery', def = SOURCES[src];
   var all = sortedInvoices().filter(function (inv) { return (inv.source || 'grocery') === src; });
   var inP = all.filter(function (inv) { return inv.date && (p.all || (inv.date >= p.start && inv.date <= p.end)); });
   var und = all.filter(function (inv) { return !inv.date; });
   var incUnd = !p.all && closingOf(closeKeyOf(p)).undatedInv;
   if (incUnd) inP = inP.concat(und);
-  var a = agg(allLines(inP)), st = srcStats(inP)[src];
-  var def = SOURCES[src];
-  var h = '';
+  var st = srcStats(inP)[src], a = agg(allLines(inP));
 
-  h += pnHTML(p);
-  if (!p.all && sealedCovering(p)) h += '<div class="note">الفترة دي مقفولة — الفواتير للعرض بس، مينفعش تتعدل أو تتشال.</div>';
+  var exps = sortedExpenses(c.expList || []);
+  var waste = exps.filter(function (e) { return e.cat === WASTE; });
+  var nath = exps.filter(function (e) { return e.cat !== WASTE; });
+  var wasteT = waste.reduce(function (t, e) { return t + expAmt(e); }, 0);
+  var nathT = nath.reduce(function (t, e) { return t + expAmt(e); }, 0);
+
+  var open = view.open === undefined ? 'inv' : view.open;
+  var sealed = !p.all && sealedCovering(p);
+  var h = pnHTML(p);
+  if (sealed) h += '<div class="note">الفترة دي مقفولة — كل اللي جوه للعرض بس.</div>';
+
+  h += '<div class="lcard' + (open === 'inv' ? ' open' : '') + '">' + cardHead('inv', 'الفواتير', inP.length, a.sales) + '<div class="lbody">';
   h += '<div class="seg">' + SRC_ORDER.map(function (k) {
     return '<button data-act="src" data-src="' + k + '" class="' + (k === src ? 'on' : '') + '">' + SOURCES[k].label + '</button>';
   }).join('') + '</div>';
-
-  h += '<div class="hero slim"><div class="lbl">مبيعات ' + def.label + ' — ' + def.sub + '</div>' +
-    '<div class="big"><span class="num">' + money(st.sales) + '</span><small>ج.م</small></div>' +
-    '<div class="foot"><span class="badge">ربح <span class="num">' + money(st.profit) + '</span></span>' +
-    '<span><span class="num">' + int(st.count) + '</span> فاتورة · <span class="num">' + int(st.pieces) + '</span> قطعة</span></div></div>';
-
-  h += '<button class="btn pri block" data-act="newEntry" data-src="' + src + '" style="margin-bottom:14px">' + ICON.plus + ' ' + def.add + '</button>';
-
-  h += '<div class="sec"><h2>' + (p.all ? 'كل الفواتير' : 'فواتير الفترة') + '</h2><span class="sub">' + money(a.sales) + ' ج.م</span></div>';
-  h += '<div class="card tight">';
-  if (!inP.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش ' + def.label.toLowerCase() + ' في الفترة دي</div></div>';
+  if (!sealed) h += '<button class="btn pri block" data-act="newEntry" data-src="' + src + '" style="margin:12px 0 14px">' + ICON.plus + ' ' + def.add + '</button>';
+  if (!inP.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش ' + def.label + ' في الفترة دي</div></div>';
   else sortedInvoices(inP).forEach(function (inv) {
     var x = agg(inv.lines);
     h += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[src] + '</div><div class="b">' +
-      '<div class="t">' + esc(inv.id) + '</div>' +
+      '<div class="t">' + esc(inv.id) + (inv.date ? '' : ' <span class="tag u">غير مؤرخ</span>') + '</div>' +
       '<div class="s">' + fmtDate(inv.date) + ' · ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
       '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
   });
-  h += '</div>';
+  h += '</div></div>';
 
-  if (und.length && !p.all && !incUnd) {
-    h += '<div class="sec"><h2>غير مؤرخ</h2><span class="sub">برّه الفترات</span></div><div class="card tight">';
-    sortedInvoices(und).forEach(function (inv) {
-      var x = agg(inv.lines);
-      h += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[src] + '</div><div class="b">' +
-        '<div class="t">' + esc(inv.id) + ' <span class="tag u">غير مؤرخ</span></div>' +
-        '<div class="s">ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
-        '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
-    });
-    h += '</div>';
-  }
+  h += '<div class="lcard' + (open === 'exp' ? ' open' : '') + '">' + cardHead('exp', 'النثريات', nath.length, nathT) + '<div class="lbody">';
+  if (!sealed) h += '<button class="btn sec block" data-act="addExpense" data-cat="نثريات" style="margin:12px 0 14px">' + ICON.plus + ' إضافة نثريات</button>';
+  if (!nath.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش نثريات في الفترة دي</div></div>';
+  else nath.forEach(function (e) { h += expRow(e); });
+  h += '</div></div>';
+
+  h += '<div class="lcard' + (open === 'waste' ? ' open' : '') + '">' + cardHead('waste', 'التوالف', waste.length, wasteT) + '<div class="lbody">';
+  if (!sealed) h += '<button class="btn sec block" data-act="addExpense" data-cat="' + WASTE + '" style="margin:12px 0 14px">' + ICON.plus + ' إضافة توالف</button>';
+  if (!waste.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش توالف في الفترة دي</div></div>';
+  else waste.forEach(function (e) { h += expRow(e); });
+  h += '</div></div>';
+
+  h += '<div class="note" style="margin-top:14px">التوالف بتتحسب جوه النثريات في الميزان ومعادلة الربح زي ما هي، الكارت هنا للعرض بس.</div>';
 
   $('#screen-invoices').innerHTML = h;
 }
@@ -1510,7 +1515,13 @@ function renderReports() {
   var invs = sortedInvoices(c.invs), exps = sortedExpenses(c.expList);
   var lines = allLines(c.invs);
   var items = itemStats(lines);
+  var undE = undatedExpenses();
+  var undT = undE.reduce(function (s, e) { return s + expAmt(e); }, 0);
   var h = pnHTML(p);
+  function wrap(key, head, body) {
+    var op = view.open === key;
+    return '<div class="lcard' + (op ? ' open' : '') + '">' + head + '<div class="lbody">' + body + '</div></div>';
+  }
 
   h += '<div class="seg"><button data-act="allPeriods" class="' + (p.all ? 'on' : '') + '">كل الفترات</button></div>';
 
@@ -1519,16 +1530,16 @@ function renderReports() {
     '<div class="foot"><span class="badge"><span class="num">' + int(c.invCount) + '</span> فاتورة</span>' +
     '<span>هامش <span class="num">' + pct(c.sales ? c.net / c.sales : 0) + '</span></span></div></div>';
 
-  h += '<div class="grid2">' +
-    kpi('المبيعات', money(c.sales), 'accent') +
-    kpi('المشتريات', money(c.st.grocery.cost + c.st.buffet.cost + c.st.made.cost), '') +
-    kpi('ربح البضاعة', money(c.profit), 'accent') +
-    kpi('النثريات', money(c.expTotal), 'warn') +
+  h += '<div class="mgrid">' +
+    '<div class="mcell"><i>المبيعات</i><b class="num">' + money(c.sales) + '</b></div>' +
+    '<div class="mcell"><i>المشتريات</i><b class="num">' + money(c.st.grocery.cost + c.st.buffet.cost + c.st.made.cost) + '</b></div>' +
+    '<div class="mcell"><i>ربح البضاعة</i><b class="num pos">' + money(c.profit) + '</b></div>' +
+    '<div class="mcell"><i>النثريات والتوالف</i><b class="num">' + money(c.expTotal) + '</b></div>' +
     '</div>';
 
   h += '<div class="strip">' +
-    it('عدد الفواتير', '<span class="num">' + int(c.invCount) + '</span>') +
-    it('القطع', '<span class="num">' + int(c.pieces) + '</span>') +
+    it('فواتير', '<span class="num">' + int(c.invCount) + '</span>') +
+    it('قطع', '<span class="num">' + int(c.pieces) + '</span>') +
     it('هامش البضاعة', '<span class="num">' + pct(c.gm) + '</span>') +
     it('متوسط الفاتورة', '<span class="num">' + money(c.invCount ? c.sales / c.invCount : 0) + '</span>') +
     '</div>';
@@ -1538,62 +1549,62 @@ function renderReports() {
   h += '<div class="btnrow no-print"><button class="btn sec" data-act="exportCsv">' + ICON.dl + ' تصدير CSV</button><button class="btn sec" data-act="print">' + ICON.print + ' طباعة</button></div>';
 
   if ((db.sealed || []).length) {
-    h += '<div class="sec"><h2>الفترات المقفولة</h2><span class="sub">' + int(db.sealed.length) + '</span></div><div class="card tight">';
+    var sb = '';
     db.sealed.slice().sort(function (a, b) { return a.start < b.start ? 1 : -1; }).forEach(function (rec) {
-      h += '<div class="li" data-act="openSealed" data-start="' + rec.start + '" data-end="' + rec.end + '" style="cursor:pointer">' +
+      sb += '<div class="li" data-act="openSealed" data-start="' + rec.start + '" data-end="' + rec.end + '" style="cursor:pointer">' +
         '<div class="ico">' + ICON.scale + '</div><div class="b">' +
         '<div class="t">' + sealedLabel(rec) + ' <span class="tag">مقفولة</span></div>' +
         '<div class="s">' + int(rec.invCount) + ' فاتورة · ' + (Math.abs(rec.diff) < 0.005 ? 'مطابق' : (rec.diff < 0 ? 'عجز ' + money(-rec.diff) : 'زيادة ' + money(rec.diff))) + '</div></div>' +
         '<div class="amt"><span class="num">' + money(rec.net) + '</span></div></div>';
     });
-    h += '</div>';
+    h += wrap('sealed', cardHead('sealed', 'الفترات المقفولة', db.sealed.length, db.sealed.reduce(function (a, r) { return a + r.net; }, 0)), sb);
   }
 
-  h += '<div class="sec"><h2>الفواتير</h2></div><div class="card tight">';
-  if (!invs.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش فواتير في الفترة دي</div></div>';
+  var pk = periodKeysWithData();
+  if (pk.length > 1) {
+    var pb = '';
+    pk.forEach(function (k) {
+      var pp = periodByKey(k), pc = periodCalc(pp);
+      var on = (!p.all && p.key === k);
+      pb += '<div class="li" data-act="pickPeriod" data-key="' + k + '" style="cursor:pointer"><div class="ico">' + ICON.cal + '</div><div class="b">' +
+        '<div class="t">' + periodShort(pp) + (on ? ' <span class="tag">بتشوفها دلوقتي</span>' : '') + '</div>' +
+        '<div class="s">' + int(pc.invCount) + ' فاتورة</div></div>' +
+        '<div class="amt"><span class="num">' + money(pc.net) + '</span></div></div>';
+    });
+    h += wrap('rep-per', cardHead('rep-per', 'الفترات', pk.length, pk.reduce(function (a, k) { return a + periodCalc(periodByKey(k)).net; }, 0)), pb);
+  }
+
+  var ib = '';
+  if (!invs.length) ib = '<div class="empty">' + ICON.empty + '<div>مفيش فواتير في الفترة دي</div></div>';
   else invs.forEach(function (inv) {
     var x = agg(inv.lines), def = SOURCES[inv.source] || SOURCES.grocery;
-    h += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[inv.source || 'grocery'] + '</div><div class="b">' +
+    ib += '<div class="li" data-act="openInvoice" data-id="' + esc(inv.id) + '" style="cursor:pointer"><div class="ico">' + SRC_ICON[inv.source || 'grocery'] + '</div><div class="b">' +
       '<div class="t">' + esc(inv.id) + (inv.date ? '' : ' <span class="tag u">غير مؤرخ</span>') + (inv.source === 'grocery' ? '' : ' <span class="tag">' + def.label + '</span>') + '</div>' +
       '<div class="s">' + fmtDate(inv.date) + ' · ربح <span class="num">' + money(x.gross) + '</span></div></div>' +
       '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
   });
-  h += '</div>';
+  h += wrap('rep-inv', cardHead('rep-inv', 'الفواتير', c.invCount, c.sales), ib);
 
-  if (exps.length || !undatedExpenses().length) {
-  h += '<div class="sec"><h2>النثريات</h2><span class="sub">' + money(c.expTotal) + ' ج.م</span></div><div class="card tight">';
-  if (!exps.length) h += '<div class="empty">' + ICON.empty + '<div>مفيش نثريات في الفترة دي</div></div>';
-  else exps.forEach(function (e) {
-    h += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
-      '<div class="t">' + esc(e.desc) + ' <span class="tag' + (e.cat === WASTE ? ' w' : '') + '">' + esc(e.cat) + '</span></div>' +
-      '<div class="s">' + fmtDate(e.date) + '</div></div><div class="amt"><span class="num">' + money(expAmt(e)) + '</span></div></div>';
-  });
-  h += '</div>';
-  }
-  var undE = undatedExpenses();
+  var eb = '';
+  if (!exps.length) eb = '<div class="empty">' + ICON.empty + '<div>مفيش نثريات في الفترة دي</div></div>';
+  else exps.forEach(function (e) { eb += expRow(e); });
   if (undE.length && !p.all && !c.undatedExp) {
-    var undT = undE.reduce(function (s, e) { return s + expAmt(e); }, 0);
-    h += '<div class="sec"><h2>نثريات غير مؤرخة</h2><span class="sub">' + money(undT) + ' ج.م</span></div><div class="card tight">';
-    undE.forEach(function (e) {
-      h += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
-        '<div class="t">' + esc(e.desc) + ' <span class="tag' + (e.cat === WASTE ? ' w' : '') + '">' + esc(e.cat) + '</span></div>' +
-        '<div class="s">غير مؤرخ · برّه الفترات</div></div><div class="amt"><span class="num">' + money(expAmt(e)) + '</span></div></div>';
-    });
-    h += '</div>';
+    eb += '<div class="lsub">غير مؤرخة · برّه الفترات <span class="num">' + money(undT) + '</span></div>';
+    undE.forEach(function (e) { eb += expRow(e); });
   }
+  h += wrap('rep-exp', cardHead('rep-exp', 'النثريات', c.expList.length, c.expTotal), eb);
 
   if (items.length) {
-    h += '<div class="sec"><h2>الأصناف</h2></div><div class="card"><div class="ilist">' +
-      '<div class="ihead"><span>الصنف</span><span>الربح</span></div>';
+    var tb = '<div class="ilist"><div class="ihead"><span>الصنف</span><span>الربح</span></div>';
     items.forEach(function (x) {
-      h += '<div class="irow"><div class="b"><div class="t">' + esc(x.name) + '</div>' +
+      tb += '<div class="irow"><div class="b"><div class="t">' + esc(x.name) + '</div>' +
         '<div class="s">قطع <span class="num">' + int(x.pieces) + '</span> · بيع <span class="num">' + money(x.sales) + '</span> · هامش <span class="num">' + pct(x.margin) + '</span></div>' +
         '</div><div class="amt"><span class="num">' + money(x.profit) + '</span></div></div>';
     });
-    h += '<div class="irow total"><div class="b"><div class="t">الإجمالي</div>' +
+    tb += '<div class="irow total"><div class="b"><div class="t">الإجمالي</div>' +
       '<div class="s">قطع <span class="num">' + int(c.pieces) + '</span> · بيع <span class="num">' + money(c.sales) + '</span> · هامش <span class="num">' + pct(c.gm) + '</span></div>' +
-      '</div><div class="amt"><span class="num">' + money(c.profit) + '</span></div></div>';
-    h += '</div></div>';
+      '</div><div class="amt"><span class="num">' + money(c.profit) + '</span></div></div></div>';
+    h += wrap('rep-top', cardHead('rep-top', 'أعلى الأصناف ربحًا', items.length, items.reduce(function (a, x) { return a + x.profit; }, 0)), tb);
   }
   $('#screen-reports').innerHTML = h;
 }
@@ -1667,8 +1678,8 @@ function askDeleteInvoice(id, source) {
     '<div class="note">الفاتورة وكل أصنافها هتتشال من الحساب نهائي.</div>' +
     '<div class="btnrow"><button class="btn sec" data-act="closeSheet">إلغاء</button><button class="btn dan" data-act="delInvoice" data-id="' + esc(id) + '" data-src="' + esc(source || 'grocery') + '">حذف</button></div>');
 }
-function openExpenseSheet() {
-  var opts = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
+function openExpenseSheet(defCat) {
+  var opts = CATS.map(function (c) { return '<option' + (c === defCat ? ' selected' : '') + '>' + c + '</option>'; }).join('');
   openSheet(
     '<div class="sheet-h"><h3>نثريات جديدة</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
     '<div class="field"><label>التصنيف</label><select class="inp" id="e-cat">' + opts + '</select></div>' +
@@ -1919,7 +1930,6 @@ function render() {
   if (screen === 'dash') renderDash();
   else if (screen === 'invoices') renderInvoices();
   else if (screen === 'entry') renderEntry();
-  else if (screen === 'expenses') renderExpenses();
   else if (screen === 'closing') renderClosing();
   else if (screen === 'reports') renderReports();
 }
@@ -1943,6 +1953,7 @@ document.addEventListener('click', function (e) {
   if (act === 'periodPrev') { shiftPeriod(-1); return; }
   if (act === 'periodNext') { shiftPeriod(1); return; }
   if (act === 'allPeriods') { view.all = !view.all; render(); window.scrollTo(0, 0); return; }
+  if (act === 'pickPeriod') { view.all = false; view.range = null; view.key = b.dataset.key; render(); return; }
   if (act === 'forceUpdate') { forceUpdate(); return; }
   if (act === 'askSeal') { askSeal(); return; }
   if (act === 'sealNow') { sealNow(); return; }
@@ -1980,7 +1991,8 @@ document.addEventListener('click', function (e) {
   if (act === 'todayDate') { draft.date = todayISO(); renderEntry(); return; }
   if (act === 'saveInvoice') { saveInvoice(); return; }
 
-  if (act === 'addExpense') { openExpenseSheet(); return; }
+  if (act === 'addExpense') { openExpenseSheet(b.dataset.cat || 'نثريات'); return; }
+  if (act === 'toggleCard') { var k = b.dataset.card; view.open = (view.open === k ? '' : k); render(); return; }
   if (act === 'saveExpense') { saveExpense(); return; }
   if (act === 'delExpense') {
     var eid = b.dataset.id;
@@ -2152,7 +2164,8 @@ document.addEventListener('change', function (e) {
 
 window.addEventListener('hashchange', function () {
   var h = (location.hash || '').replace('#', '');
-  if (['dash', 'invoices', 'entry', 'expenses', 'closing', 'reports'].indexOf(h) >= 0 && h !== screen) go(h);
+  if (h === 'expenses') h = 'invoices';
+  if (['dash', 'invoices', 'entry', 'closing', 'reports'].indexOf(h) >= 0 && h !== screen) go(h);
 });
 
 /* ---------- init ---------- */
@@ -2162,7 +2175,8 @@ view.src = 'grocery';
 draft = newDraft('grocery');
 refreshCatalogList();
 var startHash = (location.hash || '').replace('#', '');
-go(['dash', 'invoices', 'entry', 'expenses', 'closing', 'reports'].indexOf(startHash) >= 0 ? startHash : 'dash');
+if (startHash === 'expenses') startHash = 'invoices';
+go(['dash', 'invoices', 'entry', 'closing', 'reports'].indexOf(startHash) >= 0 ? startHash : 'dash');
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   /* v2: سجّل الوركر بتاع المسار ده، وشيل أي وركر قديم من مسار تاني على نفس الأصل */
   navigator.serviceWorker.getRegistrations().then(function (rs) {

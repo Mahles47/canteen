@@ -950,7 +950,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v46';
+var BUILD = 'v47';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2831,6 +2831,10 @@ function openSettings() {
       '<label class="switch"><input type="checkbox" id="th-dark"' + (currentTheme() === 'dark' ? ' checked' : '') + '><span>الوضع الليلي</span></label>' +
     '</div>' +
     '<div class="card" style="margin-bottom:12px">' +
+      '<div class="card-h"><h3>الحساب</h3><span class="tag">' + esc((session && session.email) || 'مدير') + '</span></div>' +
+      '<button class="btn sec block" data-act="logout">خروج من الحساب</button>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
       '<div class="card-h"><h3>البائعين</h3>' + ((db.sellers || []).length ? '<span class="tag">' + db.sellers.length + '</span>' : '<span class="tag u">0</span>') + '</div>' +
       '<button class="btn sec block" data-act="sellers">إدارة البائعين وأكواد الدخول</button>' +
       '<button class="btn sec block" data-act="importSeller" style="margin-top:8px">وارد من البائع — استيراد</button>' +
@@ -2995,7 +2999,16 @@ document.addEventListener('click', function (e) {
   }
   if (act === 'toggleSeller') {
     var sv = (db.sellers || []).filter(function (x) { return x.id === b.dataset.id; })[0];
-    if (sv) { sv.off = !sv.off; persist(); openSellers(); pushSellers().catch(function () {}); toast(sv.off ? 'اتوقف' : 'اتفعّل'); }
+    if (!sv) return;
+    var turningOff = !sv.off;
+    if (turningOff) {
+      rpc('canteen_revoke_seller', { p_phone: sv.phone }).catch(function () {});
+    } else {
+      if (!sv.code) sv.code = newSellerCode();
+      rpc('canteen_set_seller_code', { p_phone: sv.phone, p_code: sv.code, p_to: sv.to, p_name: sv.name }).catch(function () {});
+    }
+    sv.off = turningOff; persist(); openSellers();
+    toast(turningOff ? 'اتوقف — جلساته اتلغت' : 'اتفعّل');
     return;
   }
   if (act === 'addSeller') {
@@ -3005,11 +3018,13 @@ document.addEventListener('click', function (e) {
     if (!nm) { toast('اكتب اسم البائع'); return; }
     if (ph.length < 8) { toast('رقم التليفون ناقص'); return; }
     if (!isDate(fr) || !isDate(to) || to < fr) { toast('راجع التواريخ'); return; }
-    db.sellers = db.sellers || [];
-    var rec = { id: nextSellerId(), name: nm, phone: ph, from: fr, to: to, off: false, created: todayISO() };
-    db.sellers.push(rec); persist();
-    pushSellers().catch(function () {});
-    showSellerCode(rec.id);
+    var rec = { id: nextSellerId(), name: nm, phone: ph, from: fr, to: to, off: false, created: todayISO(), code: newSellerCode() };
+    rpc('canteen_set_seller_code', { p_phone: ph, p_code: rec.code, p_to: to, p_name: nm }).then(function (j) {
+      if (!j || !j.ok) { toast('السيرفر رفض الكود — جرّب تاني'); return; }
+      db.sellers = db.sellers || [];
+      db.sellers.push(rec); persist();
+      showSellerCode(rec.id);
+    }).catch(function () { toast('مش عارف أعمل الكود — اتأكد من النت'); });
     return;
   }
   if (act === 'applyRange') { applyRange(($('#r-start') || {}).value, ($('#r-end') || {}).value); return; }
@@ -3233,7 +3248,6 @@ function deviceMark() { try { return localStorage.getItem(KEY_DEVICE) || ''; } c
 function setDeviceMark(v) { try { v ? localStorage.setItem(KEY_DEVICE, v) : localStorage.removeItem(KEY_DEVICE); } catch (e) {} }
 function hasManagerData() { try { return !!(localStorage.getItem(KEY) || localStorage.getItem(KEY_V1)); } catch (e) { return false; } }
 function managerAllowed() { return hasManagerData() || deviceMark() !== 'seller'; }
-var CODE_SALT = 0x6d;
 var session = null;
 var sdb = null;
 var hadDataAtBoot = false;
@@ -3276,25 +3290,22 @@ function isoFromDays(n) {
   var d = new Date(new Date('2026-01-01T00:00:00').getTime() + n * 86400000);
   return isoOf(d);
 }
-function makeCode(phone, from, to) {
-  var a = daysSince(from), b = daysSince(to);
-  if (!isDate(from) || !isDate(to) || a < 0 || b < a || b > 65535) return '';
-  var ph = phash(phone);
-  var by = [(a >> 8) & 255, a & 255, (b >> 8) & 255, b & 255, (ph >> 8) & 255, ph & 255, 0];
-  by[6] = (by[0] ^ by[1] ^ by[2] ^ by[3] ^ by[4] ^ by[5] ^ CODE_SALT) & 255;
-  var c = b32(by);
-  return c.slice(0, 6) + '-' + c.slice(6);
+function newSellerCode() {
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+  var buf = new Uint8Array(8);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  else for (var i = 0; i < 8; i++) buf[i] = Math.floor(Math.random() * 256);
+  for (var k = 0; k < 8; k++) out += A.charAt(buf[k] % A.length);
+  return out.slice(0, 4) + '-' + out.slice(4);
 }
-function readCode(code, phone) {
-  var by = unb32(code);
-  if (!by || by.length !== 7) return null;
-  var chk = (by[0] ^ by[1] ^ by[2] ^ by[3] ^ by[4] ^ by[5] ^ CODE_SALT) & 255;
-  if (chk !== by[6]) return null;
-  var ph = (by[4] << 8) | by[5];
-  if (ph !== phash(phone)) return null;
-  var a = (by[0] << 8) | by[1], b = (by[2] << 8) | by[3];
-  if (b < a) return null;
-  return { from: isoFromDays(a), to: isoFromDays(b) };
+function sellerErrMsg(j) {
+  var e = (j && j.err) || '';
+  if (e === 'phone') return 'الرقم ده مش مسجل عند المدير — راجعه معاه.';
+  if (e === 'code') return 'الكود غلط — راجعه مع المدير.';
+  if (e === 'locked') return 'جرّبت كتير غلط — استنى ربع ساعة وجرّب تاني.';
+  if (e === 'expired') return 'الكود ده خلص — اطلب كود جديد من المدير.';
+  if (e === 'revoked') return 'الكود ده اتوقف — كلم المدير.';
+  return 'مش عارف أدخّلك — جرّب تاني.';
 }
 
 /* --- الجلسة --- */
@@ -3368,15 +3379,36 @@ function renderStart(msg) {
   if (el) { el.innerHTML = h; el.classList.add('on'); }
   var wm = $('#wms'); if (wm) wm.textContent = 'ابدأ';
 }
+function renderManagerLogin(msg) {
+  var h = '<div class="start">' +
+    '<div class="mark big">' + ICON.scale + '</div>' +
+    '<h1>دخول المدير</h1>' +
+    '<div class="sub">إيميلك والباسورد</div>' +
+    (msg ? '<div class="note" style="margin:10px 0 0">' + msg + '</div>' : '') +
+    '<div class="card" style="margin-top:12px">' +
+      '<div class="field"><label>الإيميل</label><input class="inp" id="ml-email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" dir="ltr"></div>' +
+      '<div class="field" style="margin-top:10px"><label>الباسورد</label><input class="inp" id="ml-pass" type="password" autocomplete="current-password" dir="ltr"></div>' +
+    '</div>' +
+    '<button class="btn pri block" data-act="managerLogin">دخول</button>' +
+    '<button class="btn sec block" data-act="pickSeller" style="margin-top:8px">بائع</button>' +
+    '</div>';
+  var el = $('#screen-start');
+  if (el) { el.innerHTML = h; el.classList.add('on'); }
+  var wm = $('#wms'); if (wm) wm.textContent = 'دخول المدير';
+}
+function renderEntryGate(msg) {
+  var el = $('#screen-start');
+  if (el) { el.innerHTML = '<div class="start"><h1>رمز الدخول</h1><div class="sub">قريب</div></div>'; el.classList.add('on'); }
+}
 function renderSellerLogin(msg) {
   var h = '<div class="start">' +
     '<div class="mark big">' + ICON.scale + '</div>' +
     '<h1>دخول البائع</h1>' +
-    '<div class="sub">اكتب رقم تليفونك والكود اللي المدير بعتهولك</div>' +
+    '<div class="sub">رقم تليفونك والكود اللي المدير بعتهولك</div>' +
     (msg ? '<div class="note" style="margin:10px 0 0">' + msg + '</div>' : '') +
     '<div class="card" style="margin-top:12px">' +
       '<div class="field"><label>رقم التليفون</label><input class="inp num" id="sl-phone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
-      '<div class="field" style="margin-top:10px"><label>كود الدخول</label><input class="inp num" id="sl-code" inputmode="text" placeholder="XXXXXX-XXXXXX" style="letter-spacing:2px;text-transform:uppercase"></div>' +
+      '<div class="field" style="margin-top:10px"><label>كود الدخول</label><input class="inp num" id="sl-code" inputmode="text" autocomplete="off" placeholder="XXXX-XXXX" style="letter-spacing:2px;text-transform:uppercase"></div>' +
     '</div>' +
     '<button class="btn pri block" data-act="sellerLogin">دخول</button>' +
     '<button class="btn sec block" data-act="pickManager" style="margin-top:8px">رجوع</button>' +
@@ -3978,9 +4010,7 @@ function askDeleteSeller(id) {
 }
 function serverDeleteSeller(phone) {
   if (!SYNC.on || !phone) return Promise.resolve(false);
-  return srv('/canteen_sellers?phone=eq.' + encodeURIComponent(phone), { method: 'DELETE' }).then(function () {
-    return srv('/canteen_rows?payload->>phone=eq.' + encodeURIComponent(phone), { method: 'DELETE' });
-  }).catch(function () { return false; });
+  return rpc('canteen_revoke_seller', { p_phone: phone }).catch(function () { return false; });
 }
 function delSeller(id, withMoves) {
   var s = (db.sellers || []).filter(function (x) { return x.id === id; })[0];
@@ -4004,35 +4034,58 @@ function delSeller(id, withMoves) {
 function handleRoleAct(act, b) {
   if (act === 'pickManager') {
     if (!managerAllowed()) { toast('الجهاز ده متسجل كجهاز بائع — المدير بيدخل من جهازه'); return true; }
-    setDeviceMark('manager');
-    saveSession({ role: 'manager' });
-    db = loadDb(hadDataAtBoot); applyRole('manager');
-    view.key = currentPeriod().key; view.src = 'grocery'; draft = newDraft('grocery'); refreshCatalogList();
-    go('dash');
+    renderManagerLogin();
+    return true;
+  }
+  if (act === 'managerLogin') {
+    var mlEmail = (($('#ml-email') || {}).value || '').trim();
+    var mlPass = (($('#ml-pass') || {}).value || '');
+    if (!mlEmail || !mlPass) { renderManagerLogin('اكتب الإيميل والباسورد'); return true; }
+    renderManagerLogin('بندخّلك…');
+    authPost('/auth/v1/token?grant_type=password', { email: mlEmail, password: mlPass }).then(function (j) {
+      session = { role: 'manager', email: mlEmail, access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (num(j.expires_in || 3600) - 60) * 1000 };
+      saveSession(session);
+      setDeviceMark('manager');
+      db = loadDb(hadDataAtBoot);
+      applyRole('manager');
+      view.key = currentPeriod().key; view.src = 'grocery'; draft = newDraft('grocery'); refreshCatalogList();
+      if (!entryGateOk()) { renderEntryGate(); return; }
+      go('dash');
+      toast('أهلاً بيك');
+    }).catch(function (e) {
+      var m = (e && (e.status === 400 || e.status === 401)) ? 'الإيميل أو الباسورد غلط' : ('مش عارف أدخّلك: ' + (e && e.message ? e.message : 'جرّب تاني'));
+      renderManagerLogin(m);
+    });
     return true;
   }
   if (act === 'pickSeller') { renderSellerLogin(); return true; }
   if (act === 'sellerLogin') {
-    var phone = ($('#sl-phone') || {}).value || '';
+    var phone = (($('#sl-phone') || {}).value || '').replace(/\D/g, '');
     var code = ($('#sl-code') || {}).value || '';
-    var r = readCode(code, phone);
-    if (!r) { renderSellerLogin('الكود مش مطابق للرقم. راجع الاتنين مع المدير.'); return true; }
-    if (todayISO() > r.to) { renderSellerLogin('الكود ده منتهي — آخره ' + dmy(r.to, true) + '.'); return true; }
-    sdb = loadSellerDb();
-    if (!sdb.catalog.length) { sdb.catalog = buildSellerCatalog(); persistSeller(); }
-    saveSession({ role: 'seller', phone: phone.replace(/\D/g, ''), from: r.from, to: r.to, name: 'بائع' });
-    setDeviceMark('seller');
-    applyRole('seller');
-    go('sell');
-    toast('أهلاً — صلاحيتك لحد ' + dmy(r.to, true));
+    if (!phone || !code) { renderSellerLogin('اكتب رقمك والكود'); return true; }
+    renderSellerLogin('بنتأكد من الكود…');
+    rpc('canteen_seller_login', { p_phone: phone, p_code: code }).then(function (j) {
+      if (!j || !j.ok) { renderSellerLogin(sellerErrMsg(j)); return; }
+      session = { role: 'seller', phone: j.phone, name: j.name || 'بائع', to: j.to || '', token: j.token };
+      saveSession(session);
+      setDeviceMark('seller');
+      sdb = loadSellerDb();
+      if (!sdb.catalog.length) { sdb.catalog = buildSellerCatalog(); persistSeller(); }
+      applyRole('seller');
+      go('sell');
+      toast('أهلاً — الكود شغال لحد ' + dmy(j.to, true));
+    }).catch(function () { renderSellerLogin('مش عارف أوصل للسيرفر — جرّب تاني'); });
     return true;
   }
   if (act === 'logout') {
     if (previewMode) { exitSellerPreview(); return true; }
+    if (session && session.role === 'seller' && session.token) {
+      rpc('canteen_seller_logout', { p_token: session.token }).catch(function () {});
+    }
     saveSession(null);
     sdb = null;
     applyRole('');
-    renderStart();
+    renderStart(session && session.role === 'seller' ? 'خرجت — لو رجعت هتحتاج الكود تاني.' : '');
     go('start');
     return true;
   }
@@ -4137,7 +4190,7 @@ function collectCredit(name, amount) {
 
 /* --- إدارة البائعين عند المدير --- */
 function sellerInviteText(s) {
-  var code = makeCode(s.phone, s.from, s.to);
+  var code = s.code || '';
   return 'حركة الكانتين — تطبيق البائع' + '\n\n' +
     'افتح اللينك ده على تليفونك:' + '\n' + APP_URL + '\n\n' +
     'من شاشة البداية اختار «بائع»، وبعدها اكتب رقمك والكود.' + '\n\n' +
@@ -4208,7 +4261,7 @@ function openSellers() {
 function showSellerCode(id) {
   var s = (db.sellers || []).filter(function (x) { return x.id === id; })[0];
   if (!s) return;
-  var code = makeCode(s.phone, s.from, s.to);
+  var code = s.code || '';
   openSheet('<div class="sheet-h"><h3>' + esc(s.name) + '</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
     '<div class="card"><div class="card-h"><h3>كود الدخول</h3><span class="tag">' + dmy(s.from, true) + ' — ' + dmy(s.to, true) + '</span></div>' +
     '<div class="codebox num">' + code + '</div>' +
@@ -4400,24 +4453,84 @@ function doImport() {
    ===================================================================== */
 var SYNC = {
   url: 'https://rdahrghuleqpyrsgyajv.supabase.co/rest/v1',
+  base: 'https://rdahrghuleqpyrsgyajv.supabase.co',
   key: 'sb_publishable_M60KBUh0G1vz1kG3EWLKnA_eK80m2V9',
-  secret: 'f780d354c8e5324a2a26f50399ac5bb2',
   on: true
 };
+/* رمز دخول الأبلكيشن بعد الباسورد — جاهز، بيتفعّل لما يختار PIN أو بصمة */
+var ENTRY = { on: false, key: 'canteen.pin.v1' };
+function entryGateOk() { return !ENTRY.on; }
 var syncInfo = { at: 0, ok: null, busy: false, note: '' };
 var syncTimer = null;
 
+function syncHeaders() {
+  var h = { apikey: SYNC.key, 'Content-Type': 'application/json' };
+  if (session && session.role === 'seller' && session.token) h['x-canteen-session'] = session.token;
+  else if (session && session.role === 'manager' && session.access) h.Authorization = 'Bearer ' + session.access;
+  else h.Authorization = 'Bearer ' + SYNC.key;
+  return h;
+}
 function srv(path, opts) {
   opts = opts || {};
-  var h = { apikey: SYNC.key, Authorization: 'Bearer ' + SYNC.key, 'x-canteen': SYNC.secret, 'Content-Type': 'application/json' };
+  var h = syncHeaders();
   if (opts.headers) Object.keys(opts.headers).forEach(function (k) { h[k] = opts.headers[k]; });
   return fetch(SYNC.url + path, { method: opts.method || 'GET', headers: h, body: opts.body, cache: 'no-store' }).then(function (r) {
+    if (r.status === 401 && !opts.retried && session && session.role === 'manager') {
+      return refreshManagerToken().then(function (ok) {
+        if (!ok) { forceManagerOut(); throw new Error('الجلسة خلصت — ادخل بالإيميل والباسورد تاني'); }
+        var o2 = { method: opts.method, headers: opts.headers, body: opts.body, retried: true };
+        return srv(path, o2);
+      });
+    }
     return r.text().then(function (t) {
-      if (!r.ok) throw new Error('السيرفر رفض (' + r.status + ')');
+      if (!r.ok) {
+        var e = new Error('السيرفر رفض (' + r.status + ')');
+        e.status = r.status;
+        throw e;
+      }
       if (!t) return null;
       try { return JSON.parse(t); } catch (e) { return null; }
     });
   });
+}
+function authPost(path, body) {
+  return fetch(SYNC.base + path, {
+    method: 'POST',
+    headers: { apikey: SYNC.key, Authorization: 'Bearer ' + SYNC.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }).then(function (r) {
+    return r.text().then(function (t) {
+      var j = null;
+      try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+      if (!r.ok) {
+        var e = new Error((j && (j.error_description || j.msg || j.message)) || ('رفض (' + r.status + ')'));
+        e.status = r.status; e.json = j;
+        throw e;
+      }
+      return j || {};
+    });
+  });
+}
+function rpc(name, args) { return srv('/rpc/' + name, { method: 'POST', body: JSON.stringify(args || {}) }); }
+function saveAuthTokens(j) {
+  if (!session) return;
+  session.access = j.access_token;
+  session.refresh = j.refresh_token || session.refresh;
+  session.exp = Date.now() + (num(j.expires_in || 3600) - 60) * 1000;
+  saveSession(session);
+}
+function refreshManagerToken() {
+  if (!session || session.role !== 'manager' || !session.refresh) return Promise.resolve(false);
+  return authPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh })
+    .then(function (j) { saveAuthTokens(j); return true; })
+    .catch(function () { return false; });
+}
+function forceManagerOut() {
+  saveSession(null);
+  sdb = null;
+  applyRole('');
+  renderStart('الجلسة خلصت — ادخل تاني بالإيميل والباسورد.');
+  go('start');
 }
 function clockOf(ts) {
   var d = new Date(ts);
@@ -4469,23 +4582,18 @@ function markPushed(rows) {
   persistSeller();
 }
 function sellerStillOn() {
-  if (!session || session.role !== 'seller' || !session.phone) return Promise.resolve('ok');
-  return srv('/canteen_sellers?select=active,payload&phone=eq.' + encodeURIComponent(session.phone)).then(function (rows) {
-    var r = rows && rows[0];
-    if (!r) return 'ok';
-    var to = (r.payload && r.payload.to) || session.to;
-    if (r.active === false || (to && todayISO() > to)) {
-      saveSession(null);
-      sdb = null;
-      applyRole('');
-      renderStart('الكود ده اتوقف. حركتك اللي عملتها محفوظة ومرفوعة — اطلب كود جديد من المدير لو رجعت.');
-      go('start');
-      return 'locked';
+  if (!session || session.role !== 'seller' || !session.token) return Promise.resolve('ok');
+  return rpc('canteen_seller_me', { p_token: session.token }).then(function (j) {
+    if (j && j.ok) {
+      if (j.to && j.to !== session.to) { session.to = j.to; saveSession(session); }
+      return 'ok';
     }
-    if (to !== session.to) {
-      saveSession({ role: 'seller', phone: session.phone, from: (r.payload && r.payload.from) || session.from, to: to, name: session.name });
-    }
-    return 'ok';
+    saveSession(null);
+    sdb = null;
+    applyRole('');
+    renderStart('الكود ده اتوقف أو خلص. حركتك اللي عملتها محفوظة ومرفوعة — كلم المدير.');
+    go('start');
+    return 'locked';
   }).catch(function () { return 'ok'; });
 }
 function pullCatalog() {
@@ -4527,7 +4635,13 @@ function syncSeller(quiet) {
   syncInfo.busy = true;
   var rows = sellerRows();
   var p = rows.length
-    ? srv('/canteen_rows', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) }).then(function () { markPushed(rows); })
+    ? srv('/canteen_rows', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) })
+        .then(function () { markPushed(rows); })
+        .catch(function (e) {
+          if (e && e.status === 409) { markPushed(rows); return; }
+          if (e && (e.status === 401 || e.status === 403)) { sellerStillOn(); return; }
+          throw e;
+        })
     : Promise.resolve();
   return p.then(function () { return pullCatalog(); }).then(function () { return sellerStillOn(); }).then(function (st) {
     syncInfo.busy = false;
@@ -4546,13 +4660,7 @@ function syncSeller(quiet) {
 }
 
 /* --- المدير: يبعت البائعين ويجيب الحركة --- */
-function pushSellers() {
-  var rows = (db.sellers || []).map(function (s) {
-    return { phone: s.phone, name: s.name, active: !s.off, payload: { from: s.from, to: s.to, id: s.id } };
-  });
-  if (!rows.length) return Promise.resolve(null);
-  return srv('/canteen_sellers?on_conflict=phone', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
-}
+function pushSellers() { return Promise.resolve(null); }
 /* --- كتالوج الأصناف: المدير يرفعه، البائع ينزّله --- */
 function catalogUnion() {
   var m = new Map();
@@ -4598,7 +4706,7 @@ function syncManager(quiet) {
   var added = { sales: 0, credits: 0, collections: 0, shifts: 0, fixes: 0, waste: 0, dup: 0 }, seen = 0;
   var sig = catalogSig();
   var catP = (db.catalogSig === sig) ? Promise.resolve(null) : pushCatalog().then(function () { db.catalogSig = sig; persist(); });
-  return pushSellers().then(function () { return catP; }).then(pullRows).then(function (rows) {
+  return catP.then(pullRows).then(function (rows) {
     seen = (rows || []).length;
     if (!seen) return;
     var groups = {}, maxAt = db.syncAt || '';
@@ -4658,6 +4766,9 @@ hadDataAtBoot = hadData;
 var startHash = (location.hash || '').replace('#', '');
 if (startHash === 'expenses') startHash = 'invoices';
 
+if (session && session.role === 'manager' && !session.access) session = null;
+if (session && session.role === 'seller' && !session.token) session = null;
+if (!session) { try { localStorage.removeItem(KEY_SESSION); } catch (e) {} }
 if (session && session.role === 'seller') {
   if (session.to && todayISO() > session.to) {
     saveSession(null);

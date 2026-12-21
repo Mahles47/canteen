@@ -848,6 +848,9 @@ html[data-theme="dark"] .diff.over{background:var(--brass-soft);color:#e6cd97}
 .eq .erow.sub .sgn{background:transparent;border:0}
 .eq .erow.sub .k{color:var(--muted);padding-inline-start:26px}
 .eq .erow.sub b{color:var(--ink-2);font-weight:500}
+/* v42: seller preview banner */
+.pvnote{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
+.pvnote .btn.sm{flex:0 0 auto}
 
 </style>
 </head>
@@ -930,7 +933,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v41';
+var BUILD = 'v42';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2811,7 +2814,7 @@ function go(s) {
 }
 function render() {
   if (session && session.role === 'seller') {
-    var wm = $('#wms'); if (wm) wm.textContent = 'بائع · لحد ' + dmy(session.to, true);
+    var wm = $('#wms'); if (wm) wm.textContent = previewMode ? 'معاينة' : ('بائع · لحد ' + dmy(session.to, true));
     if (screen === 'credits') renderCredits();
     else if (screen === 'shift') renderShift();
     else renderSell();
@@ -2853,6 +2856,10 @@ document.addEventListener('click', function (e) {
   if (act === 'openSealed') { view.range = { start: b.dataset.start, end: b.dataset.end }; view.all = false; go('reports'); return; }
   if (act === 'rangeSheet') { openRangeSheet(); return; }
   if (act === 'sellers') { openSellers(); return; }
+  if (act === 'sellerPreview') { openSellerPreview(); return; }
+  if (act === 'askDeleteSeller') { askDeleteSeller(b.dataset.id); return; }
+  if (act === 'delSellerAll') { delSeller(b.dataset.id, true); return; }
+  if (act === 'delSellerKeep') { delSeller(b.dataset.id, false); return; }
   if (act === 'sellerReport') { openSellerReport(b.dataset.name); return; }
   if (act === 'openingSheet') { openOpeningSheet(); return; }
   if (act === 'sellerDay') { shareText(sellerDayText(b.dataset.name), 'تقرير اليوم', 'تقرير اليوم اتنسخ'); return; }
@@ -3129,6 +3136,7 @@ var session = null;
 var sdb = null;
 var hadDataAtBoot = false;
 var sellQ = '';
+var previewMode = false;
 var sellPick = null;
 
 /* --- كود الدخول: بيحمل تاريخ البداية والنهاية، ومربوط برقم التليفون --- */
@@ -3217,6 +3225,7 @@ function loadSellerDb() {
   return d;
 }
 function persistSeller() {
+  if (previewMode) return;
   try { localStorage.setItem(KEY_SELLER, JSON.stringify(sdb)); } catch (e) { toast('مساحة التخزين اتملّت'); }
 }
 function buildSellerCatalog() {
@@ -3319,7 +3328,7 @@ function closeShiftSheet() {
 }
 function renderShift() {
   var sh = currentShift();
-  var h = '';
+  var h = pvBar();
   var pending = sellerRows().length;
   var st = syncInfo.busy ? 'بيزامن…' : (syncInfo.ok === false ? 'مستنية النت' : (syncInfo.at ? 'آخر رفع ' + clockOf(syncInfo.at) : 'لسه ما رفعتش'));
   h += '<div class="card tight"><div class="li" style="align-items:center"><div class="ico">' + ICON.up + '</div><div class="b"><div class="t">' + st + '</div>' +
@@ -3401,7 +3410,7 @@ function renderSell() {
   var cat = sdb.catalog || [];
   var q = sellQ.trim();
   var list = q ? cat.filter(function (x) { return x.name.indexOf(q) >= 0; }) : cat;
-  var h = '';
+  var h = pvBar();
   if (!sh) {
     h += '<div class="card"><div class="card-h"><h3>مفيش وردية مفتوحة</h3><span class="tag w">لازم تفتح</span></div>' +
       '<button class="btn pri block" data-act="openShiftSheet">افتح وردية</button></div>';
@@ -3458,7 +3467,7 @@ function openCreditSheet() {
 function renderCredits() {
   var rows = outstandingByCustomer();
   var total = rows.reduce(function (a, x) { return a + x.total; }, 0);
-  var h = '';
+  var h = pvBar();
   h += '<div class="sstrip two">' +
     '<div class="scell"><i>إجمالي اللي على الناس</i><b class="num">' + money(total) + '</b></div>' +
     '<div class="scell"><i>عدد الأسماء</i><b class="num">' + int(rows.length) + '</b></div>' +
@@ -3780,6 +3789,113 @@ function saveMgrSale() {
   toast('بيع اتسجل · ' + money(val) + (unit > 0 ? '' : ' — الصنف ملوش تكلفة مسجلة، الربح هيبان كامل'));
 }
 
+/* --- معاينة شاشة البائع --- */
+function pvBar() {
+  if (!previewMode) return '';
+  return '<div class="note pvnote">معاينة لشاشة البائع — بيانات تجريبية، وأي حركة هنا مش بتتحفظ ومش بتروح للمدير. <button class="btn sm sec" data-act="exitPreview">رجوع</button></div>';
+}
+function previewDb() {
+  var al = lotAlloc();
+  var cat = [];
+  catalogUnion().forEach(function (it) {
+    var lots = (al.lots[it.name] || []).map(function (L) { return [Math.max(0, Math.round(L.left * 1000) / 1000), num(L.price)]; });
+    if (!lots.length) lots = [[10, num(it.price)]];
+    cat.push({ name: it.name, cost: num(it.cost), price: num(it.price), lots: lots });
+  });
+  cat.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+  if (!cat.length) {
+    cat = [
+      { name: 'شيبسي', cost: 8, price: 11, lots: [[10, 11], [10, 13]] },
+      { name: 'عصير', cost: 5, price: 7, lots: [[12, 7]] },
+      { name: 'سندوتش', cost: 4, price: 10, lots: [[8, 10]] }
+    ];
+  }
+  var t = todayISO(), ts = Date.now(), who = 'بائع (معاينة)';
+  var a = cat[0], b = cat[1] || cat[0];
+  return {
+    sales: [
+      { id: 'pv1', date: t, ts: ts - 5400000, item: a.name, qty: 2, price: sellerPrice(a), cost: num(a.cost), pay: 'cash', customer: '', seller: who, kind: 'sale' },
+      { id: 'pv2', date: t, ts: ts - 3600000, item: b.name, qty: 1, price: sellerPrice(b), cost: num(b.cost), pay: 'credit', customer: 'محمود', seller: who, kind: 'sale' }
+    ],
+    credits: [{ id: 'pvc1', customer: 'محمود', item: b.name, qty: 1, amount: sellerPrice(b), date: t, collected: 0, seller: who }],
+    collections: [],
+    catalog: cat,
+    shifts: [{ id: 'pvw1', seller: who, date: t, openedTs: ts - 7200000, openCash: 200, closedAt: null }],
+    fixes: [], waste: [], lastExport: 0
+  };
+}
+function openSellerPreview() {
+  closeSheet();
+  previewMode = true;
+  sdb = previewDb();
+  session = { role: 'seller', preview: true, name: 'بائع (معاينة)', phone: '', from: '', to: '2099-12-31' };
+  applyRole('seller');
+  sellQ = '';
+  go('sell');
+  toast('دي معاينة — مفيش أي حاجة بتتحفظ');
+}
+function exitSellerPreview() {
+  previewMode = false;
+  session = readSession();
+  db = loadDb(false);
+  applyRole('manager');
+  view.key = currentPeriod().key;
+  view.src = 'grocery';
+  if (!draft) draft = newDraft('grocery');
+  refreshCatalogList();
+  go('settings');
+}
+
+/* --- حذف بائع وحركاته --- */
+function sellerMovements(name) {
+  function c(arr) { return (arr || []).filter(function (x) { return x.seller === name; }).length; }
+  return { sales: c(db.sales), credits: c(db.credits), collections: c(db.collections), shifts: c(db.shifts), fixes: c(db.fixes), waste: c(db.waste) };
+}
+function askDeleteSeller(id) {
+  var s = (db.sellers || []).filter(function (x) { return x.id === id; })[0];
+  if (!s) return;
+  var m = sellerMovements(s.name);
+  var total = m.sales + m.credits + m.collections + m.shifts + m.fixes + m.waste;
+  var h = '<div class="sheet-h"><h3>حذف ' + esc(s.name) + '</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="card"><div class="kv"><span class="k">حركات على اسمه</span><span class="v num">' + int(total) + '</span></div>' +
+    '<div class="kv"><span class="k">بيوع</span><span class="v num">' + int(m.sales) + '</span></div>' +
+    '<div class="kv"><span class="k">تقريشات</span><span class="v num">' + int(m.credits) + '</span></div>' +
+    '<div class="kv"><span class="k">تحصيل</span><span class="v num">' + int(m.collections) + '</span></div>' +
+    '<div class="kv"><span class="k">ورديات</span><span class="v num">' + int(m.shifts) + '</span></div>' +
+    (m.fixes ? '<div class="kv"><span class="k">تصحيحات</span><span class="v num">' + int(m.fixes) + '</span></div>' : '') +
+    (m.waste ? '<div class="kv"><span class="k">توالف</span><span class="v num">' + int(m.waste) + '</span></div>' : '') +
+    '<div class="note" style="margin:10px 0 0">حذف البائع بيوقف دخوله على السيرفر كمان. لو الحركات دي تجريبية امسحها معاه، ولو حقيقية سيبها في التقارير.</div>' +
+    (total
+      ? '<button class="btn dan block" data-act="delSellerAll" data-id="' + esc(id) + '" style="margin-top:12px">امسح البائع وكل حركاته (' + int(total) + ')</button>' +
+        '<button class="btn sec block" data-act="delSellerKeep" data-id="' + esc(id) + '" style="margin-top:8px">امسح البائع بس — سيب الحركات</button>'
+      : '<button class="btn dan block" data-act="delSellerKeep" data-id="' + esc(id) + '" style="margin-top:12px">امسح البائع</button>') +
+    '</div>';
+  openSheet(h);
+}
+function serverDeleteSeller(phone) {
+  if (!SYNC.on || !phone) return Promise.resolve(false);
+  return srv('/canteen_sellers?phone=eq.' + encodeURIComponent(phone), { method: 'DELETE' }).then(function () {
+    return srv('/canteen_rows?payload->>phone=eq.' + encodeURIComponent(phone), { method: 'DELETE' });
+  }).catch(function () { return false; });
+}
+function delSeller(id, withMoves) {
+  var s = (db.sellers || []).filter(function (x) { return x.id === id; })[0];
+  if (!s) return;
+  db.sellers = (db.sellers || []).filter(function (x) { return x.id !== id; });
+  if (withMoves) {
+    db.sales = (db.sales || []).filter(function (x) { return x.seller !== s.name; });
+    db.credits = (db.credits || []).filter(function (x) { return x.seller !== s.name; });
+    db.collections = (db.collections || []).filter(function (x) { return x.seller !== s.name; });
+    db.shifts = (db.shifts || []).filter(function (x) { return x.seller !== s.name; });
+    db.fixes = (db.fixes || []).filter(function (x) { return x.seller !== s.name; });
+    db.waste = (db.waste || []).filter(function (x) { return x.seller !== s.name; });
+  }
+  persist();
+  serverDeleteSeller(s.phone).catch(function () {});
+  closeSheet(); render();
+  toast('اتحذف ' + s.name + (withMoves ? ' وحركاته' : ''));
+}
+
 /* --- أفعال الأدوار --- */
 function handleRoleAct(act, b) {
   if (act === 'pickManager') {
@@ -3805,6 +3921,7 @@ function handleRoleAct(act, b) {
     return true;
   }
   if (act === 'logout') {
+    if (previewMode) { exitSellerPreview(); return true; }
     saveSession(null); applyRole('manager');
     renderStart(); go('start');
     return true;
@@ -3814,6 +3931,7 @@ function handleRoleAct(act, b) {
     openSellSheet(b.dataset.name); return true;
   }
   if (act === 'openShiftSheet') { openShiftSheet(); return true; }
+  if (act === 'exitPreview') { exitSellerPreview(); return true; }
   if (act === 'exportSheet') { exportSheet(); return true; }
   if (act === 'doExport') { doExport(); return true; }
   if (act === 'doCopy') { doCopy(); return true; }
@@ -3963,6 +4081,9 @@ function openSellers() {
       '<button class="btn sm sec" data-act="sellerCode" data-id="' + s.id + '">الكود</button></div></div>';
   });
   h += '</div>';
+  h += '<div class="card"><div class="card-h"><h3>شوف شاشة البائع</h3></div>' +
+    '<div class="note" style="margin:0 0 10px">معاينة بالكامل بالشكل اللي البائع بيشوفه، ببيانات تجريبية — مفيش حاجة بتتحفظ ولا بتروح للسيرفر.</div>' +
+    '<button class="btn sec block" data-act="sellerPreview">افتح المعاينة</button></div>';
   h += '<div class="card"><div class="card-h"><h3>بائع جديد</h3></div>' +
     '<div class="field"><label>الاسم</label><input class="inp" id="ns-name" placeholder="اسم البائع"></div>' +
     '<div class="field" style="margin-top:10px"><label>رقم التليفون</label><input class="inp num" id="ns-phone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
@@ -3988,7 +4109,8 @@ function showSellerCode(id) {
     '<a class="btn sec block" style="margin-top:8px;text-decoration:none" href="' + esc(waHref(s.phone, sellerInviteText(s))) + '" target="_blank" rel="noopener">واتساب</a>' +
     '<div class="btnrow" style="margin-top:8px"><button class="btn sec" data-act="copyInvite" data-id="' + s.id + '">انسخ الرسالة</button>' +
     '<button class="btn sec" data-act="copyCode" data-code="' + code + '">انسخ الكود</button></div>' +
-    '<div class="btnrow" style="margin-top:8px"><button class="btn ' + (s.off ? 'pri' : 'dan') + '" data-act="toggleSeller" data-id="' + s.id + '">' + (s.off ? 'تفعيل' : 'إيقاف') + '</button></div>' +
+    '<div class="btnrow" style="margin-top:8px"><button class="btn ' + (s.off ? 'pri' : 'dan') + '" data-act="toggleSeller" data-id="' + s.id + '">' + (s.off ? 'تفعيل' : 'إيقاف') + '</button>' +
+    '<button class="btn sec" data-act="askDeleteSeller" data-id="' + s.id + '">حذف</button></div>' +
     '</div>');
 }
 
@@ -4289,6 +4411,7 @@ function pullCatalog() {
 }
 
 function syncSeller(quiet) {
+  if (previewMode) return Promise.resolve(false);
   if (!SYNC.on || !sdb || !session || session.role !== 'seller' || syncInfo.busy) return Promise.resolve(false);
   syncInfo.busy = true;
   var rows = sellerRows();
@@ -4465,7 +4588,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 window.addEventListener('load', checkBuild);
 setTimeout(checkBuild, 2500);
-window.__canteen = { showSellerCode: showSellerCode, smsHref: smsHref, waHref: waHref, inviteText: sellerInviteText, lotAlloc: lotAlloc, lotPrice: lotPrice, fifoCostOf: fifoCostOf, periodCalc: periodCalc, soldStats: soldStats, stocktakeData: stocktakeData, decideFix: decideFix, openWriteOff: openWriteOff, doWriteOff: doWriteOff, openMgrSale: openMgrSale, saveMgrSale: saveMgrSale, setItemMeta: setItemMeta, persist: persist, outstandingDb: outstandingDb, catalogUnion: catalogUnion, wasteIn: wasteIn, itemCatOf: itemCatOf, syncSeller: syncSeller, syncManager: syncManager, syncInfo: syncInfo, sellerRows: sellerRows, dayText: function (n) { return sellerDayText(n); }, inviteText: function (id) { var x = (db.sellers || []).filter(function (y) { return y.id === id; })[0]; return x ? sellerInviteText(x) : ''; }, merge: mergeSellerPayload, sellerPayload: sellerPayload, db: function () { return db; }, sdb: function () { return sdb; }, session: function () { return session; }, build: BUILD };
+window.__canteen = { openSellerPreview: openSellerPreview, exitSellerPreview: exitSellerPreview, askDeleteSeller: askDeleteSeller, delSeller: delSeller, sellerMovements: sellerMovements, showSellerCode: showSellerCode, smsHref: smsHref, waHref: waHref, inviteText: sellerInviteText, lotAlloc: lotAlloc, lotPrice: lotPrice, fifoCostOf: fifoCostOf, periodCalc: periodCalc, soldStats: soldStats, stocktakeData: stocktakeData, decideFix: decideFix, openWriteOff: openWriteOff, doWriteOff: doWriteOff, openMgrSale: openMgrSale, saveMgrSale: saveMgrSale, setItemMeta: setItemMeta, persist: persist, outstandingDb: outstandingDb, catalogUnion: catalogUnion, wasteIn: wasteIn, itemCatOf: itemCatOf, syncSeller: syncSeller, syncManager: syncManager, syncInfo: syncInfo, sellerRows: sellerRows, dayText: function (n) { return sellerDayText(n); }, inviteText: function (id) { var x = (db.sellers || []).filter(function (y) { return y.id === id; })[0]; return x ? sellerInviteText(x) : ''; }, merge: mergeSellerPayload, sellerPayload: sellerPayload, db: function () { return db; }, sdb: function () { return sdb; }, session: function () { return session; }, build: BUILD };
 })();
 
 </script>

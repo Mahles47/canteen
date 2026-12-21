@@ -806,7 +806,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v31';
+var BUILD = 'v32';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', short: 'البقالة', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -972,7 +972,7 @@ function periodKeysWithData() {
 
 /* ---------- storage ---------- */
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
-function blankDb() { return { v: 3, settings: { startDay: DEF_START, range: null, rangeMigrated: false }, invoices: [], expenses: [], closings: {}, sealed: [], sellers: [] }; }
+function blankDb() { return { v: 3, settings: { startDay: DEF_START, range: null, rangeMigrated: false }, invoices: [], expenses: [], closings: {}, sealed: [], sellers: [], credits: [], collections: [], shifts: [], syncAt: '' }; }
 function migrate(d) {
   var out = blankDb();
   if (!d || typeof d !== 'object') return out;
@@ -988,6 +988,8 @@ function migrate(d) {
     return {
       id: inv.id, date: inv.date || null, source: SOURCES[inv.source] ? inv.source : 'grocery',
       note: inv.note || '',
+      srcId: inv.srcId || null, seller: inv.seller || '', sellerPhone: inv.sellerPhone || '',
+      pay: inv.pay || '', customer: inv.customer || '',
       lines: (Array.isArray(inv.lines) ? inv.lines : []).map(function (l) {
         return { item: l.item || '', type: l.type || T_DIRECT, cost: l.cost === undefined ? '' : l.cost, qty: l.qty === undefined ? '' : l.qty, price: l.price === undefined ? '' : l.price, note: l.note || '' };
       })
@@ -998,6 +1000,16 @@ function migrate(d) {
   });
   out.closings = (d.closings && typeof d.closings === 'object') ? d.closings : {};
   out.sealed = (Array.isArray(d.sealed) ? d.sealed : []).filter(function (x) { return x && isDate(x.start) && isDate(x.end); });
+  out.credits = (Array.isArray(d.credits) ? d.credits : []).map(function (c) {
+    return { srcId: c.srcId || null, customer: c.customer || '', item: c.item || '', qty: num(c.qty), amount: num(c.amount), date: c.date || null, collected: num(c.collected), seller: c.seller || '' };
+  });
+  out.collections = (Array.isArray(d.collections) ? d.collections : []).map(function (c) {
+    return { srcId: c.srcId || null, customer: c.customer || '', amount: num(c.amount), date: c.date || null, ts: c.ts || 0, seller: c.seller || '' };
+  });
+  out.shifts = (Array.isArray(d.shifts) ? d.shifts : []).map(function (x) {
+    return { srcId: x.srcId || null, date: x.date || null, openedTs: x.openedTs || 0, openCash: num(x.openCash), closedAt: x.closedAt || 0, closeCash: num(x.closeCash), expected: num(x.expected), diff: num(x.diff), salesCash: num(x.salesCash), salesCredit: num(x.salesCredit), collected: num(x.collected), handoverName: x.handoverName || '', handoverCash: x.handoverCash === undefined || x.handoverCash === null ? null : num(x.handoverCash), seller: x.seller || '' };
+  });
+  out.syncAt = typeof d.syncAt === 'string' ? d.syncAt : '';
   Object.keys(out.closings).forEach(function (k) {
     var c = out.closings[k] || {};
     out.closings[k] = { cash: c.cash === undefined ? '' : c.cash, credit: c.credit === undefined ? '' : c.credit, carried: Array.isArray(c.carried) ? c.carried : [], undated: !!c.undated, undatedInv: !!c.undatedInv };
@@ -2029,6 +2041,14 @@ function openSettings() {
       '<button class="btn sec block" data-act="importSeller" style="margin-top:8px">وارد من البائع — استيراد</button>' +
     '</div>' +
     '<div class="card" style="margin-bottom:12px">' +
+      '<div class="card-h"><h3>المزامنة</h3>' + (syncInfo.busy ? '<span class="tag">بيزامن</span>' : (syncInfo.ok === null ? '<span class="tag u">لسه</span>' : (syncInfo.ok ? '<span class="tag">شغالة</span>' : '<span class="tag w">واقفة</span>'))) + '</div>' +
+      '<div class="kv"><span class="k">آخر تحديث</span><span class="v num">' + (syncInfo.at ? clockOf(syncInfo.at) : '—') + '</span></div>' +
+      '<div class="kv"><span class="k">تقريشات البائع</span><span class="v num">' + int((db.credits || []).length) + '</span></div>' +
+      '<div class="kv"><span class="k">ورديات مقفولة</span><span class="v num">' + int((db.shifts || []).filter(function (x) { return !!x.closedAt; }).length) + '</span></div>' +
+      '<button class="btn sec block" data-act="syncNow" style="margin-top:10px">مزامنة دلوقتي</button>' +
+      (syncInfo.note ? '<div class="note" style="margin:10px 0 0">' + syncInfo.note + '</div>' : '') +
+    '</div>' +
+    '<div class="card" style="margin-bottom:12px">' +
       '<div class="kv"><span class="k">الفواتير</span><span class="v num">' + db.invoices.length + '</span></div>' +
       '<div class="kv"><span class="k">بنود النثريات</span><span class="v num">' + db.expenses.length + '</span></div>' +
       '<div class="kv"><span class="k">كل الفترات — صافي</span><span class="v num">' + money(totalsAll().net) + '</span></div>' +
@@ -2129,6 +2149,7 @@ document.addEventListener('click', function (e) {
   if (act === 'allPeriods') { view.all = !view.all; render(); window.scrollTo(0, 0); return; }
   if (act === 'pickPeriod') { view.all = false; view.range = null; view.key = b.dataset.key; render(); return; }
   if (act === 'forceUpdate') { forceUpdate(); return; }
+  if (act === 'syncNow') { syncTick(false).then(function () { if (session && session.role === 'seller') renderShift(); else openSettings(); }); return; }
   if (act === 'askSeal') { askSeal(); return; }
   if (act === 'sealNow') { sealNow(); return; }
   if (act === 'openSealed') { view.range = { start: b.dataset.start, end: b.dataset.end }; view.all = false; go('reports'); return; }
@@ -2143,7 +2164,7 @@ document.addEventListener('click', function (e) {
   }
   if (act === 'toggleSeller') {
     var sv = (db.sellers || []).filter(function (x) { return x.id === b.dataset.id; })[0];
-    if (sv) { sv.off = !sv.off; persist(); openSellers(); toast(sv.off ? 'اتوقف' : 'اتفعّل'); }
+    if (sv) { sv.off = !sv.off; persist(); openSellers(); pushSellers().catch(function () {}); toast(sv.off ? 'اتوقف' : 'اتفعّل'); }
     return;
   }
   if (act === 'addSeller') {
@@ -2156,6 +2177,7 @@ document.addEventListener('click', function (e) {
     db.sellers = db.sellers || [];
     var rec = { id: nextSellerId(), name: nm, phone: ph, from: fr, to: to, off: false, created: todayISO() };
     db.sellers.push(rec); persist();
+    pushSellers().catch(function () {});
     showSellerCode(rec.id);
     return;
   }
@@ -2562,6 +2584,11 @@ function closeShiftSheet() {
 function renderShift() {
   var sh = currentShift();
   var h = '';
+  var pending = sellerRows().length;
+  var st = syncInfo.busy ? 'بيزامن…' : (syncInfo.ok === false ? 'مستنية النت' : (syncInfo.at ? 'آخر رفع ' + clockOf(syncInfo.at) : 'لسه ما رفعتش'));
+  h += '<div class="card tight"><div class="li" style="align-items:center"><div class="ico">' + ICON.up + '</div><div class="b"><div class="t">' + st + '</div>' +
+    '<div class="s">' + (pending ? '<span class="num">' + int(pending) + '</span> حركة مستنية تروح للمدير' : 'كل حركتك وصلت للمدير') + '</div></div>' +
+    '<button class="btn sm sec" data-act="syncNow">زامن</button></div></div>';
   if (!sh) {
     h += '<div class="card"><div class="empty">' + ICON.scale + '<div>مفيش وردية مفتوحة</div></div>' +
       '<div class="btnrow"><button class="btn pri" data-act="openShiftSheet">افتح وردية</button>' +
@@ -2742,6 +2769,7 @@ function handleRoleAct(act, b) {
     sdb.shifts = sdb.shifts || [];
     sdb.shifts.push({ id: 'w' + Date.now().toString(36), seller: session.name, date: todayISO(), openedTs: Date.now(), openCash: cash0, closedAt: null });
     persistSeller(); closeSheet(); renderSell(); go('sell');
+    syncSeller(true);
     toast('الوردية فتحت بكاش ' + money(cash0));
     return true;
   }
@@ -2761,6 +2789,7 @@ function handleRoleAct(act, b) {
     if (nextCash !== '') sh.handoverCash = num(nextCash);
     if (nextName) sh.handoverName = nextName;
     persistSeller(); closeSheet(); renderShift(); go('shift');
+    syncSeller(true);
     toast(Math.abs(sh.diff) < 0.005 ? 'الوردية اتقفلت — مطابق' : (sh.diff < 0 ? 'عجز ' + money(-sh.diff) : 'زيادة ' + money(sh.diff)));
     return true;
   }
@@ -2797,6 +2826,7 @@ function saveSale(pay, customer) {
     sdb.credits.push({ id: 'c' + ts.toString(36), customer: customer, item: it.name, qty: qty, amount: qty * price, date: todayISO(), collected: 0, seller: session.name });
   }
   persistSeller(); closeSheet(); sellPick = null;
+  syncSeller(true);
   renderSell();
   toast((pay === 'credit' ? 'تقريشه' : 'بيع نقدي') + ' · ' + money(qty * price));
 }
@@ -2813,6 +2843,7 @@ function collectCredit(name, amount) {
   });
   sdb.collections.push({ id: 'k' + Date.now().toString(36), customer: name, amount: amount, date: todayISO(), ts: Date.now(), seller: session.name });
   persistSeller(); closeSheet(); renderCredits();
+  syncSeller(true);
   toast('تحصيل ' + money(amount) + ' من ' + name);
 }
 
@@ -3016,6 +3047,173 @@ function doImport() {
     toast('اتضاف ' + r.sales + ' بيعة و' + r.credits + ' تقريشه' + (r.dup ? ' · ' + r.dup + ' مكرر' : ''));
   }).catch(function (e) { toast(e && e.message ? e.message : 'الكود مش مفهوم'); });
 }
+/* =====================================================================
+   المزامنة بين البائع والمدير على السيرفر
+   ===================================================================== */
+var SYNC = {
+  url: 'https://rdahrghuleqpyrsgyajv.supabase.co/rest/v1',
+  key: 'sb_publishable_M60KBUh0G1vz1kG3EWLKnA_eK80m2V9',
+  secret: 'f780d354c8e5324a2a26f50399ac5bb2',
+  on: true
+};
+var syncInfo = { at: 0, ok: null, busy: false, note: '' };
+var syncTimer = null;
+
+function srv(path, opts) {
+  opts = opts || {};
+  var h = { apikey: SYNC.key, Authorization: 'Bearer ' + SYNC.key, 'x-canteen': SYNC.secret, 'Content-Type': 'application/json' };
+  if (opts.headers) Object.keys(opts.headers).forEach(function (k) { h[k] = opts.headers[k]; });
+  return fetch(SYNC.url + path, { method: opts.method || 'GET', headers: h, body: opts.body, cache: 'no-store' }).then(function (r) {
+    return r.text().then(function (t) {
+      if (!r.ok) throw new Error('السيرفر رفض (' + r.status + ')');
+      if (!t) return null;
+      try { return JSON.parse(t); } catch (e) { return null; }
+    });
+  });
+}
+function clockOf(ts) {
+  var d = new Date(ts);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+/* --- البائع: يرفع اللي لسه ما اترفعش --- */
+function sellerRows() {
+  var rows = [];
+  if (!sdb || !session) return rows;
+  var who = { seller: session.name || 'بائع', phone: session.phone || '' };
+  function push(srcId, kind, row) { rows.push({ src_id: srcId, kind: kind, seller: who.seller, payload: { r: row, seller: who.seller, phone: who.phone } }); }
+  (sdb.sales || []).forEach(function (x) {
+    if (x.sy) return;
+    push('s:' + x.id, 'sale', [x.id, x.ts || 0, x.date, x.item, x.qty, x.price, x.cost, x.pay === 'credit' ? 'c' : 'n', x.customer || '']);
+  });
+  (sdb.credits || []).forEach(function (x) {
+    if (x.sy) return;
+    push('c:' + x.id, 'credit', [x.id, x.customer, x.item, x.qty, x.amount, x.date, x.collected || 0, x.ts || 0]);
+  });
+  (sdb.collections || []).forEach(function (x) {
+    if (x.sy) return;
+    push('k:' + x.id, 'collection', [x.id, x.customer, x.amount, x.date, x.ts || 0]);
+  });
+  (sdb.shifts || []).forEach(function (x) {
+    if (x.sy || !x.closedAt) return;
+    push('w:' + x.id, 'shift', [x.id, x.date, x.openedTs || 0, x.openCash, x.closedAt || 0, x.closeCash || 0, x.expected || 0, x.diff || 0, x.salesCash || 0, x.salesCredit || 0, x.collected || 0, x.handoverName || '', (x.handoverCash === undefined || x.handoverCash === null) ? '' : x.handoverCash]);
+  });
+  return rows;
+}
+function markPushed(rows) {
+  var ids = {};
+  rows.forEach(function (r) { ids[r.src_id] = 1; });
+  var hit = function (pre, id) { return ids[pre + id] === 1; };
+  (sdb.sales || []).forEach(function (x) { if (hit('s:', x.id)) x.sy = 1; });
+  (sdb.credits || []).forEach(function (x) { if (hit('c:', x.id)) x.sy = 1; });
+  (sdb.collections || []).forEach(function (x) { if (hit('k:', x.id)) x.sy = 1; });
+  (sdb.shifts || []).forEach(function (x) { if (hit('w:', x.id)) x.sy = 1; });
+  persistSeller();
+}
+function sellerStillOn() {
+  if (!session || session.role !== 'seller' || !session.phone) return Promise.resolve('ok');
+  return srv('/canteen_sellers?select=active,payload&phone=eq.' + encodeURIComponent(session.phone)).then(function (rows) {
+    var r = rows && rows[0];
+    if (!r) return 'ok';
+    var to = (r.payload && r.payload.to) || session.to;
+    if (r.active === false || (to && todayISO() > to)) {
+      saveSession(null);
+      applyRole('manager');
+      renderStart('الكود ده اتوقف. حركتك اللي عملتها محفوظة ومرفوعة — اطلب كود جديد من المدير لو رجعت.');
+      go('start');
+      return 'locked';
+    }
+    if (to !== session.to) {
+      saveSession({ role: 'seller', phone: session.phone, from: (r.payload && r.payload.from) || session.from, to: to, name: session.name });
+    }
+    return 'ok';
+  }).catch(function () { return 'ok'; });
+}
+function syncSeller(quiet) {
+  if (!SYNC.on || !sdb || !session || session.role !== 'seller' || syncInfo.busy) return Promise.resolve(false);
+  syncInfo.busy = true;
+  var rows = sellerRows();
+  var p = rows.length
+    ? srv('/canteen_rows', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) }).then(function () { markPushed(rows); })
+    : Promise.resolve();
+  return p.then(function () { return sellerStillOn(); }).then(function (st) {
+    syncInfo.busy = false;
+    if (st === 'locked') return false;
+    syncInfo.ok = true; syncInfo.at = Date.now(); syncInfo.note = '';
+    if (!quiet) toast(rows.length ? 'اتبعت للمدير · ' + rows.length : 'كله متزامن');
+    if (screen === 'shift') renderShift();
+    else if (screen === 'credits') renderCredits();
+    return true;
+  }).catch(function () {
+    syncInfo.busy = false; syncInfo.ok = false; syncInfo.note = 'النت قاطع — الشغل محفوظ وهيروح لوحده لما يرجع';
+    if (!quiet) toast(syncInfo.note);
+    if (screen === 'shift') renderShift();
+    return false;
+  });
+}
+
+/* --- المدير: يبعت البائعين ويجيب الحركة --- */
+function pushSellers() {
+  var rows = (db.sellers || []).map(function (s) {
+    return { phone: s.phone, name: s.name, active: !s.off, payload: { from: s.from, to: s.to, id: s.id } };
+  });
+  if (!rows.length) return Promise.resolve(null);
+  return srv('/canteen_sellers?on_conflict=phone', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+}
+function pullRows() {
+  var since = db.syncAt || '1970-01-01T00:00:00Z';
+  return srv('/canteen_rows?select=src_id,kind,payload,updated_at&order=updated_at.asc&limit=1000&updated_at=gt.' + encodeURIComponent(since));
+}
+function syncManager(quiet) {
+  if (!SYNC.on || !db || syncInfo.busy || !session || session.role !== 'manager') return Promise.resolve(false);
+  syncInfo.busy = true;
+  var added = { sales: 0, credits: 0, collections: 0, shifts: 0, dup: 0 }, seen = 0;
+  return pushSellers().then(pullRows).then(function (rows) {
+    seen = (rows || []).length;
+    if (!seen) return;
+    var groups = {}, maxAt = db.syncAt || '';
+    rows.forEach(function (r) {
+      var pl = r.payload || {};
+      var k = (pl.phone || '') + '|' + (pl.seller || '');
+      if (!groups[k]) groups[k] = { v: SYNC_VERSION, t: 'canteen-sync', seller: pl.seller || 'بائع', phone: pl.phone || '', at: 0, s: [], c: [], k: [], w: [] };
+      var g = groups[k];
+      if (r.kind === 'sale') g.s.push(pl.r);
+      else if (r.kind === 'credit') g.c.push(pl.r);
+      else if (r.kind === 'collection') g.k.push(pl.r);
+      else if (r.kind === 'shift') g.w.push(pl.r);
+      if (r.updated_at && r.updated_at > maxAt) maxAt = r.updated_at;
+    });
+    Object.keys(groups).forEach(function (k) {
+      var res = mergeSellerPayload(groups[k]);
+      ['sales', 'credits', 'collections', 'shifts', 'dup'].forEach(function (f) { added[f] += res[f]; });
+    });
+    db.syncAt = maxAt;
+    persist();
+  }).then(function () {
+    syncInfo.busy = false; syncInfo.ok = true; syncInfo.at = Date.now(); syncInfo.note = '';
+    if (!quiet) toast(seen ? 'وصل ' + (added.sales + added.credits + added.collections + added.shifts) + ' حركة جديدة' : 'كله محدّث');
+    if (screen === 'dash' || screen === 'invoices') render();
+    return true;
+  }).catch(function () {
+    syncInfo.busy = false; syncInfo.ok = false; syncInfo.note = 'النت قاطع — هنجرب لوحده';
+    if (!quiet) toast(syncInfo.note);
+    return false;
+  });
+}
+function syncTick(quiet) {
+  if (session && session.role === 'seller') return syncSeller(quiet);
+  if (session && session.role === 'manager') return syncManager(quiet);
+  return Promise.resolve(false);
+}
+function startSync() {
+  if (!SYNC.on) return;
+  setTimeout(function () { syncTick(true); }, 1500);
+  if (syncTimer) clearInterval(syncTimer);
+  syncTimer = setInterval(function () { if (!document.hidden) syncTick(true); }, 45000);
+  window.addEventListener('online', function () { syncTick(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncTick(true); });
+}
+
 /* ---------- init ---------- */
 db = loadDb(false);
 session = readSession();
@@ -3051,6 +3249,7 @@ if (session && session.role === 'seller') {
   renderStart();
   go('start');
 }
+startSync();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   /* v2: سجّل الوركر بتاع المسار ده، وشيل أي وركر قديم من مسار تاني على نفس الأصل */
   navigator.serviceWorker.getRegistrations().then(function (rs) {
@@ -3060,6 +3259,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 window.addEventListener('load', checkBuild);
 setTimeout(checkBuild, 2500);
+window.__canteen = { syncSeller: syncSeller, syncManager: syncManager, syncInfo: syncInfo, sellerRows: sellerRows, merge: mergeSellerPayload, sellerPayload: sellerPayload, db: function () { return db; }, sdb: function () { return sdb; }, session: function () { return session; }, build: BUILD };
 })();
 
 </script>

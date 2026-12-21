@@ -511,7 +511,8 @@ td.nm{white-space:nowrap;font-weight:600;text-overflow:ellipsis}
 
 /* ===== v2: balance ===== */
 .bal .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.bal .col{min-width:0}
+.bal .col{min-width:0;display:flex;flex-direction:column}
+.bal .ctot{margin-top:auto}
 .bal .ch{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;padding-bottom:6px;border-bottom:1px solid var(--line);letter-spacing:0}
 .brow{display:flex;justify-content:space-between;gap:6px;align-items:baseline;padding:4.5px 0;font-size:11.5px}
 .brow .k{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -802,7 +803,7 @@ html[data-theme="dark"] select.inp{background-image:url("data:image/svg+xml;utf8
 .hero .big{font-weight:600}
 
 /* tappable balance row */
-.brow.asbtn{width:100%;background:none;border:0;border-bottom:0;padding:4.5px 0;font:inherit;text-align:right;cursor:pointer;align-items:baseline}
+.brow.asbtn{width:100%;background:none;border:0;border-bottom:0;padding:4.5px 0;font-family:inherit;font-size:11.5px;text-align:right;cursor:pointer;align-items:baseline}
 .brow.asbtn .k{display:inline-flex;align-items:center;gap:6px}
 .brow.asbtn:active .k{color:var(--emerald)}
 
@@ -942,7 +943,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v44';
+var BUILD = 'v45';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2118,7 +2119,28 @@ function bsec(label, value, rows, extra) {
 }
 function renderBalance(p) {
   var b = balanceData(p), c = b.c;
-  var h = '<div class="card bal2">';
+  var diffCls = Math.abs(c.diff) < 0.005 ? 'ok' : (c.diff < 0 ? 'short' : 'over');
+  var diffLbl = diffCls === 'ok' ? 'مطابق' : (diffCls === 'short' ? 'عجز' : 'زيادة');
+  var h = '<div class="card bal"><div class="cols">' +
+    '<div class="col"><div class="ch">المفروض</div>' +
+      '<button class="brow asbtn" data-act="openingSheet"><span class="k">بضاعة أول المدة' + (openingFromManual(p) ? ' <span class="tag">افتتاحي</span>' : '') + '</span><b class="num">' + money(c.opening) + '</b></button>' +
+      brow('فواتير', c.st.grocery.sales) +
+      brow('بوفيه', c.st.buffet.sales) +
+      brow('مصنعات', c.st.made.sales) +
+      '<div class="ctot"><span>الإجمالي</span><b class="num">' + money(c.worked) + '</b></div>' +
+    '</div>' +
+    '<div class="col"><div class="ch">الفعلي</div>' +
+      brow('نقدي', c.cash) +
+      brow('آجل', c.credit) +
+      brow('نثريات', c.nath) +
+      brow('توالف', c.waste) +
+      '<div class="brow"><span class="k">بضاعة آخر المدة</span><b class="num">' + money(c.closeStock) + '</b></div>' +
+      '<div class="ctot"><span>الإجمالي</span><b class="num">' + money(c.received) + '</b></div>' +
+    '</div>' +
+    '</div>' +
+    '<div class="diff ' + diffCls + '"><span>' + diffLbl + '</span><b class="num">' + (diffCls === 'ok' ? '0.00' : money(Math.abs(c.diff))) + '</b></div>' +
+    '</div>';
+  h += '<div class="card bal2"><div class="bhead"><span class="k">التفصيل</span></div>';
   h += bsec('الكاش في الدرج', b.drawer, [
     ['بيع نقدي', b.cashSales],
     ['تحصيل تقريشات', b.collected],

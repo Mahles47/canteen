@@ -659,7 +659,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v16';
+var BUILD = 'v17';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -1095,8 +1095,7 @@ function pnHTML(p) {
 function renderDash() {
   var p = viewPeriod(), c = periodCalc(p);
   var h = '';
-
-  h += pnHTML(p);
+  /* الفترة مكتوبة في الهيدر بس — مفيش سطر تاني ليها هنا */
 
   h += '<div class="hero slim"><div class="lbl">صافي الربح</div>' +
     '<div class="big"><span class="num">' + money(c.net) + '</span><small>ج.م</small></div>' +

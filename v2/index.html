@@ -748,6 +748,7 @@ body.start-mode .tabbar, body.start-mode #btnSettings, body.start-mode .pn{displ
   <section id="screen-start" class="screen"></section>
   <section id="screen-sell" class="screen"></section>
   <section id="screen-credits" class="screen"></section>
+  <section id="screen-shift" class="screen"></section>
   <section id="screen-dash" class="screen"></section>
   <section id="screen-invoices" class="screen"></section>
   <section id="screen-entry" class="screen"></section>
@@ -774,6 +775,9 @@ body.start-mode .tabbar, body.start-mode #btnSettings, body.start-mode .pn{displ
   <button class="tab" data-act="go" data-screen="sell">
     <svg viewBox="0 0 24 24"><path d="M4 6h16l-1.4 9.5H6.4z"/><path d="M9 19h6"/><path d="M8.5 10.5h7"/></svg><span>بيع</span>
   </button>
+  <button class="tab" data-act="go" data-screen="shift">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span>الوردية</span>
+  </button>
   <button class="tab" data-act="go" data-screen="credits">
     <svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12"/><path d="M4 8h6l-3 6a3 3 0 0 0 6 0L10 8"/><path d="M14 8h6l-3 6a3 3 0 0 0 6 0l-3-6"/></svg><span>التقريشات</span>
   </button>
@@ -784,7 +788,7 @@ body.start-mode .tabbar, body.start-mode #btnSettings, body.start-mode .pn{displ
 <datalist id="itemsList"></datalist>
 
 <script>
-window.SEED = {"invoices": [{"id": "فاتورة-01", "date": "2026-11-08", "note": "", "lines": [{"item": "شيبسي", "type": "بيع مباشر", "cost": 1440, "qty": 144, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 1875, "qty": 180, "price": 11.5, "note": ""}, {"item": "مناديل", "type": "بيع مباشر", "cost": 240, "qty": 120, "price": 2.5, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 100, "qty": 50, "price": 2.25, "note": ""}, {"item": "كانز", "type": "بيع مباشر", "cost": 720, "qty": 48, "price": 16, "note": ""}, {"item": "بسكويت", "type": "بيع مباشر", "cost": 350, "qty": 72, "price": 6, "note": ""}, {"item": "كيكة", "type": "ربح مجمع", "cost": 850, "qty": 1, "price": 888, "note": "ربح مجمع — أُدخلت الكمية 1 لتفادي خطأ #DIV/0!"}, {"item": "مكن حلاقة", "type": "بيع مباشر", "cost": 225, "qty": 50, "price": 6, "note": ""}, {"item": "عصير", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}]}, {"id": "فاتورة-02", "date": "2026-11-10", "note": "", "lines": [{"item": "جبنة", "type": "بيع مباشر", "cost": 650, "qty": 27, "price": 28, "note": ""}, {"item": "سكر", "type": "مكون خام (لا يُجمع)", "cost": 70, "qty": null, "price": null, "note": "ربح مجمع — مكون لكوب الشاي"}, {"item": "فتلة شاي", "type": "مكون خام (لا يُجمع)", "cost": 75, "qty": null, "price": null, "note": "ربح مجمع — مكون لكوب الشاي"}, {"item": "كوب", "type": "مكون خام (لا يُجمع)", "cost": 70, "qty": null, "price": null, "note": "ربح مجمع — مكون لكوب الشاي"}, {"item": "كوب شاي", "type": "منتج مركب", "cost": 215, "qty": 100, "price": 4, "note": "تجميع تكلفة السكر + فتلة الشاي + الكوب"}, {"item": "تونة", "type": "بيع مباشر", "cost": 1600, "qty": 48, "price": 36, "note": ""}, {"item": "زيت", "type": "مكون خام (لا يُجمع)", "cost": 80, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "ملح", "type": "مكون خام (لا يُجمع)", "cost": 5, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "بيض", "type": "مكون خام (لا يُجمع)", "cost": 300, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "عيش", "type": "مكون خام (لا يُجمع)", "cost": 120, "qty": null, "price": null, "note": "ربح مجمع — مكون لساندوتش البيض"}, {"item": "ساندوتش بيض", "type": "منتج مركب", "cost": 505, "qty": 60, "price": 9, "note": "تجميع تكلفة الزيت + الملح + البيض + العيش"}, {"item": "عيش", "type": "بيع مباشر", "cost": 30, "qty": 15, "price": 2.25, "note": ""}]}, {"id": "فاتورة-03", "date": "2026-11-19", "note": "", "lines": [{"item": "بريك", "type": "بيع مباشر", "cost": 345, "qty": 36, "price": 11, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 180, "qty": 18, "price": 11, "note": ""}, {"item": "إندومي", "type": "بيع مباشر", "cost": 200, "qty": 40, "price": 7, "note": ""}, {"item": "جبنة", "type": "بيع مباشر", "cost": 650, "qty": 27, "price": 28, "note": ""}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 330, "qty": 36, "price": 10, "note": ""}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "بسكويت", "type": "بيع مباشر", "cost": 174, "qty": 36, "price": 6, "note": ""}, {"item": "عصير", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}]}, {"id": "فاتورة-04", "date": "2026-11-23", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 750, "qty": 72, "price": 11.5, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 720, "qty": 72, "price": 11, "note": ""}, {"item": "شيتوس", "type": "بيع مباشر", "cost": 200, "qty": 20, "price": 11, "note": ""}, {"item": "عصير", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 440, "qty": 48, "price": 10, "note": ""}, {"item": "بسكويت", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "نسكافيه", "type": "بيع مباشر", "cost": 160, "qty": 24, "price": 8, "note": ""}, {"item": "قهوة", "type": "بيع مباشر", "cost": 35, "qty": 1, "price": 40, "note": ""}, {"item": "مندولين", "type": "بيع مباشر", "cost": 110, "qty": 24, "price": 6, "note": ""}, {"item": "بسكويت عجوة", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "أوكسي", "type": "بيع مباشر", "cost": 240, "qty": 24, "price": 11, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 50, "qty": 25, "price": 2.25, "note": ""}]}, {"id": "فاتورة-05", "date": "2026-11-26", "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 440, "qty": 48, "price": 10, "note": ""}, {"item": "كانز", "type": "بيع مباشر", "cost": 360, "qty": 24, "price": 16, "note": ""}]}, {"id": "فاتورة-06", "date": "2026-11-28", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 250, "qty": 24, "price": 11.5, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 360, "qty": 36, "price": 11, "note": ""}, {"item": "بيض", "type": "بيع مباشر", "cost": 150, "qty": 30, "price": 7, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 50, "qty": 25, "price": 2.25, "note": ""}]}, {"id": "فاتورة-07", "date": "2026-12-01", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 250, "qty": 24, "price": 11.5, "note": "تصحيح تكلفة الشراء من 58 إلى 250 لتطابق الربح والإجمالي"}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": "تصحيح تكلفة الشراء من 58 إلى 220 لتطابق الربح والإجمالي"}, {"item": "بسكويت سادة", "type": "بيع مباشر", "cost": 58, "qty": 6, "price": 11, "note": "تصحيح إجمالي البيع من 6 إلى 66 لتطابق الربح"}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "تونة", "type": "بيع مباشر", "cost": 840, "qty": 24, "price": 36, "note": ""}, {"item": "جبنة عبورلاند", "type": "بيع مباشر", "cost": 770, "qty": 27, "price": 30, "note": ""}]}, {"id": "فاتورة-08", "date": "2026-12-03", "note": "", "lines": [{"item": "مياه", "type": "بيع مباشر", "cost": 875, "qty": 84, "price": 11.5, "note": ""}, {"item": "كانز", "type": "بيع مباشر", "cost": 360, "qty": 24, "price": 16, "note": ""}, {"item": "عصير جهينة", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "بيض", "type": "بيع مباشر", "cost": 300, "qty": 60, "price": 7, "note": ""}, {"item": "نسكافيه", "type": "بيع مباشر", "cost": 160, "qty": 24, "price": 8, "note": ""}, {"item": "هوهوز", "type": "بيع مباشر", "cost": 110, "qty": 24, "price": 6, "note": ""}, {"item": "تونكيز صغير", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "تونكيز كبير", "type": "بيع مباشر", "cost": 110, "qty": 24, "price": 6, "note": ""}, {"item": "بسكويت سادة", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 30, "qty": 15, "price": 2.25, "note": ""}]}, {"id": "فاتورة-09", "date": "2026-12-05", "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 110, "qty": 12, "price": 10, "note": ""}, {"item": "بيض", "type": "بيع مباشر", "cost": 300, "qty": 60, "price": 6, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 720, "qty": 72, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 125, "qty": 12, "price": 11.5, "note": ""}]}, {"id": "فاتورة-10", "date": "2026-12-07", "note": "", "lines": [{"item": "عصير جهينة", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "بسكويت شمعدان", "type": "بيع مباشر", "cost": 58, "qty": 6, "price": 11, "note": ""}, {"item": "بسكويت عجوة", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 58, "qty": 12, "price": 6, "note": ""}]}, {"id": "فاتورة-11", "date": null, "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": "تاريخ الفاتورة غير مسجل بالمستند الأصلي"}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "عصير جهينة", "type": "بيع مباشر", "cost": 250, "qty": 27, "price": 10, "note": ""}, {"item": "جبنة المراعي", "type": "بيع مباشر", "cost": 740, "qty": 27, "price": 28, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 360, "qty": 36, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 500, "qty": 48, "price": 11.5, "note": ""}, {"item": "بسكويت عجوة", "type": "بيع مباشر", "cost": 174, "qty": 36, "price": 6, "note": ""}]}, {"id": "فاتورة-12", "date": null, "note": "", "lines": [{"item": "هوهوز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": "تاريخ الفاتورة غير مسجل بالمستند الأصلي"}, {"item": "تونكيز", "type": "بيع مباشر", "cost": 220, "qty": 48, "price": 6, "note": ""}, {"item": "شيبسي", "type": "بيع مباشر", "cost": 540, "qty": 54, "price": 11, "note": ""}, {"item": "مياه", "type": "بيع مباشر", "cost": 500, "qty": 48, "price": 11.5, "note": ""}, {"item": "بريل", "type": "بيع مباشر", "cost": 40, "qty": 1, "price": 40, "note": ""}]}, {"id": "فاتورة-13", "date": "2026-12-17", "note": "", "lines": [{"item": "بيض", "type": "بيع مباشر", "cost": 450, "qty": 90, "price": 6, "note": ""}, {"item": "حلاوة", "type": "بيع مباشر", "cost": 325, "qty": 30, "price": 12, "note": ""}]}, {"id": "فاتورة-14", "date": "2026-12-18", "note": "", "lines": [{"item": "كانز", "type": "بيع مباشر", "cost": 360, "qty": 24, "price": 16, "note": ""}, {"item": "عيش", "type": "بيع مباشر", "cost": 87.5, "qty": 35, "price": 2.75, "note": "تم التعديل: شراء الرغيف 2.50 ج.م. (87.50) وبيع 2.75 ج.م. (96.25) بربح 8.75 ج.م."}]}], "expenses": [{"id": "م-01", "date": null, "cat": "ضيافة", "desc": "ضيافة", "qty": null, "amount": 110, "note": "مسجل بصفحة الملاحظات في المستند الأصلي"}, {"id": "م-02", "date": null, "cat": "أدوات مكتبية", "desc": "كشاكيل", "qty": null, "amount": 30, "note": "مسجل بصفحة الملاحظات في المستند الأصلي"}, {"id": "م-03", "date": null, "cat": "أدوات نظافة", "desc": "مقشة", "qty": null, "amount": 30, "note": "مسجل بصفحة الملاحظات في المستند الأصلي"}]};
+window.SEED = {"invoices": [], "expenses": [], "catalog": [{"name": "أوكسي", "cost": 240, "price": 11}, {"name": "إندومي", "cost": 200, "price": 7}, {"name": "بريك", "cost": 345, "price": 11}, {"name": "بريل", "cost": 40, "price": 40}, {"name": "بسكويت", "cost": 58, "price": 6}, {"name": "بسكويت سادة", "cost": 58, "price": 6}, {"name": "بسكويت شمعدان", "cost": 58, "price": 11}, {"name": "بسكويت عجوة", "cost": 174, "price": 6}, {"name": "بيض", "cost": 450, "price": 6}, {"name": "تونة", "cost": 840, "price": 36}, {"name": "تونكيز", "cost": 220, "price": 6}, {"name": "تونكيز صغير", "cost": 58, "price": 6}, {"name": "تونكيز كبير", "cost": 110, "price": 6}, {"name": "جبنة", "cost": 650, "price": 28}, {"name": "جبنة المراعي", "cost": 740, "price": 28}, {"name": "جبنة عبورلاند", "cost": 770, "price": 30}, {"name": "حلاوة", "cost": 325, "price": 12}, {"name": "ساندوتش بيض", "cost": 505, "price": 9}, {"name": "شيبسي", "cost": 540, "price": 11}, {"name": "شيتوس", "cost": 200, "price": 11}, {"name": "عصير", "cost": 250, "price": 10}, {"name": "عصير جهينة", "cost": 250, "price": 10}, {"name": "عيش", "cost": 87.5, "price": 2.75}, {"name": "قهوة", "cost": 35, "price": 40}, {"name": "كانز", "cost": 360, "price": 16}, {"name": "كوب شاي", "cost": 215, "price": 4}, {"name": "كيكة", "cost": 850, "price": 888}, {"name": "مكن حلاقة", "cost": 225, "price": 6}, {"name": "مناديل", "cost": 240, "price": 2.5}, {"name": "مندولين", "cost": 110, "price": 6}, {"name": "مياه", "cost": 500, "price": 11.5}, {"name": "نسكافيه", "cost": 160, "price": 8}, {"name": "هوهوز", "cost": 220, "price": 6}]};
 </script>
 <script>
 /* الكانتين — فواتير وأرباح · الإصدار 2 */
@@ -802,7 +806,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v28';
+var BUILD = 'v30';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', short: 'البقالة', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -2039,7 +2043,7 @@ function openSettings() {
     '</div>' +
     '<button class="btn sec block" data-act="forceUpdate" style="margin-top:4px">تحديث التطبيق</button>' +
     '<div class="note" style="margin-top:8px">بيجيب آخر نسخة من غير ما يمسح أي بيانات. لو التطبيق باين قديم، ده اللي تدوس عليه.</div>' +
-    '<button class="btn dan block" data-act="askReset" style="margin-top:10px">رجوع لبيانات الملف الأصلي</button>');
+    '<button class="btn dan block" data-act="askReset" style="margin-top:10px">مسح كل البيانات والبدء من جديد</button>');
 }
 
 /* ---------- download ---------- */
@@ -2089,7 +2093,9 @@ function go(s) {
 function render() {
   if (session && session.role === 'seller') {
     var wm = $('#wms'); if (wm) wm.textContent = 'بائع · لحد ' + dmy(session.to, true);
-    if (screen === 'credits') renderCredits(); else renderSell();
+    if (screen === 'credits') renderCredits();
+    else if (screen === 'shift') renderShift();
+    else renderSell();
     return;
   }
   renderRangeBar();
@@ -2235,8 +2241,8 @@ document.addEventListener('click', function (e) {
   if (act === 'settings') { openSettings(); return; }
   if (act === 'closeSheet') { closeSheet(); return; }
   if (act === 'askReset') {
-    openSheet('<div class="sheet-h"><h3>رجوع لبيانات الملف الأصلي؟</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
-      '<div class="note">أي فاتورة أو نثريات أو تقفيل ضفته بعد كده هيتشال. نزّل نسخة احتياطية الأول لو محتاجها.</div>' +
+    openSheet('<div class="sheet-h"><h3>مسح كل البيانات؟</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+      '<div class="note">ده بيمسح <b>كل</b> حاجة على الجهاز ده — الفواتير والنثريات والتقفيل والبائعين. مفيش رجوع بعد التأكيد. نزّل نسخة احتياطية الأول.</div>' +
       '<div class="btnrow"><button class="btn sec" data-act="closeSheet">إلغاء</button><button class="btn dan" data-act="reset">تأكيد</button></div>');
     return;
   }
@@ -2450,6 +2456,7 @@ function loadSellerDb() {
   d.credits = Array.isArray(d.credits) ? d.credits : [];
   d.collections = Array.isArray(d.collections) ? d.collections : [];
   d.catalog = Array.isArray(d.catalog) ? d.catalog : [];
+  d.shifts = Array.isArray(d.shifts) ? d.shifts : [];
   return d;
 }
 function persistSeller() {
@@ -2457,7 +2464,11 @@ function persistSeller() {
 }
 function buildSellerCatalog() {
   var map = new Map();
-  var src = (db && db.invoices && db.invoices.length) ? db.invoices : (window.SEED ? window.SEED.invoices : []);
+  if (window.SEED && Array.isArray(window.SEED.catalog) && window.SEED.catalog.length) {
+    return window.SEED.catalog.map(function (x) { return { name: x.name, cost: num(x.cost), price: num(x.price) }; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+  }
+  var src = (db && db.invoices && db.invoices.length) ? db.invoices : [];
   (src || []).forEach(function (inv) {
     (inv.lines || []).forEach(function (l) {
       var n = (l.item || '').trim();
@@ -2509,6 +2520,70 @@ function sellerToday() {
   var credit = sales.filter(function (x) { return x.pay === 'credit'; }).reduce(function (a, x) { return a + x.qty * x.price; }, 0);
   return { cash: cash, credit: credit, count: sales.length, sales: sales };
 }
+function currentShift() {
+  var list = (sdb.shifts || []).filter(function (x) { return !x.closedAt; });
+  return list.length ? list[list.length - 1] : null;
+}
+function shiftTotals(sh) {
+  if (!sh) return { cash: 0, credit: 0, count: 0, collected: 0, expected: 0 };
+  var from = sh.openedTs || 0;
+  var sales = sdb.sales.filter(function (x) { return (x.ts || 0) >= from; });
+  var cash = sales.filter(function (x) { return x.pay === 'cash'; }).reduce(function (a, x) { return a + x.qty * x.price; }, 0);
+  var credit = sales.filter(function (x) { return x.pay === 'credit'; }).reduce(function (a, x) { return a + x.qty * x.price; }, 0);
+  var collected = sdb.collections.filter(function (x) { return (x.ts || 0) >= from; }).reduce(function (a, x) { return a + x.amount; }, 0);
+  return { cash: cash, credit: credit, count: sales.length, collected: collected, expected: num(sh.openCash) + cash + collected };
+}
+function openShiftSheet() {
+  openSheet('<div class="sheet-h"><h3>فتح وردية</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="card"><div class="field"><label>الكاش اللي في الدرج دلوقتي</label><input class="inp num" id="sh-cash" inputmode="decimal" value="0"></div>' +
+    '<div class="note" style="margin:10px 0 0">الرقم ده بداية حسابك. التقفيل بيقارن المفروض (بداية + بيع نقدي + تحصيل) باللي هتلاقيه في الدرج.</div>' +
+    '<button class="btn pri block" data-act="openShift" style="margin-top:12px">افتح الوردية</button></div>');
+}
+function closeShiftSheet() {
+  var sh = currentShift();
+  if (!sh) return;
+  var t = shiftTotals(sh);
+  openSheet('<div class="sheet-h"><h3>قفل الوردية</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>' +
+    '<div class="card">' +
+      '<div class="kv"><span class="k">كاش بداية الوردية</span><span class="v num">' + money(sh.openCash) + '</span></div>' +
+      '<div class="kv"><span class="k">بيع نقدي</span><span class="v num">' + money(t.cash) + '</span></div>' +
+      '<div class="kv"><span class="k">تحصيل تقريشات</span><span class="v num">' + money(t.collected) + '</span></div>' +
+      '<div class="kv"><span class="k">تقريشات جديدة</span><span class="v num">' + money(t.credit) + '</span></div>' +
+      '<div class="kv"><span class="k">المفروض في الدرج</span><span class="v num">' + money(t.expected) + '</span></div>' +
+    '</div>' +
+    '<div class="card"><div class="field"><label>اللي لقيته في الدرج</label><input class="inp num" id="sh-close" inputmode="decimal" value="' + t.expected + '"></div>' +
+    '<div class="field" style="margin-top:10px"><label>الكاش اللي سلّمته للبائع الجاي (اختياري)</label><input class="inp num" id="sh-next" inputmode="decimal" value=""></div>' +
+    '<div class="field" style="margin-top:10px"><label>اسم اللي استلم بعدك (اختياري)</label><input class="inp" id="sh-name" placeholder="اسم البائع الجاي"></div>' +
+    '<button class="btn pri block" data-act="closeShift" style="margin-top:12px">اقفل الوردية</button></div>');
+}
+function renderShift() {
+  var sh = currentShift();
+  var h = '';
+  if (!sh) {
+    h += '<div class="card"><div class="empty">' + ICON.scale + '<div>مفيش وردية مفتوحة</div></div>' +
+      '<button class="btn pri block" data-act="openShiftSheet">افتح وردية</button></div>';
+  } else {
+    var t = shiftTotals(sh);
+    h += '<div class="sstrip"><div class="scell"><i>بيع نقدي</i><b class="num">' + money(t.cash) + '</b></div>' +
+      '<div class="scell"><i>تحصيل</i><b class="num">' + money(t.collected) + '</b></div>' +
+      '<div class="scell"><i>تقريشات</i><b class="num">' + money(t.credit) + '</b></div></div>';
+    h += '<div class="card"><div class="kv"><span class="k">بدأت بكاش</span><span class="v num">' + money(sh.openCash) + '</span></div>' +
+      '<div class="kv"><span class="k">المفروض في الدرج</span><span class="v num">' + money(t.expected) + '</span></div>' +
+      '<button class="btn pri block" data-act="closeShiftSheet" style="margin-top:12px">اقفل الوردية</button></div>';
+  }
+  var closed = (sdb.shifts || []).filter(function (x) { return x.closedAt; }).slice(-3).reverse();
+  if (closed.length) {
+    h += '<div class="sec"><h2>ورديات مقفولة</h2></div><div class="card tight">';
+    closed.forEach(function (x) {
+      var d = Math.abs(x.diff) < 0.005 ? 'مطابق' : (x.diff < 0 ? 'عجز ' + money(-x.diff) : 'زيادة ' + money(x.diff));
+      h += '<div class="li"><div class="ico">' + ICON.check + '</div><div class="b"><div class="t">' + fmtDate(x.date) + ' <span class="tag' + (Math.abs(x.diff) < 0.005 ? '' : ' w') + '">' + d + '</span></div>' +
+        '<div class="s">المفروض <span class="num">' + money(x.expected) + '</span> · اتلقى <span class="num">' + money(x.closeCash) + '</span>' + (x.handoverName ? ' · سلّم لـ ' + esc(x.handoverName) : '') + '</div></div></div>';
+    });
+    h += '</div>';
+  }
+  $('#screen-shift').innerHTML = h;
+}
+
 function outstandingByCustomer() {
   var m = new Map();
   sdb.credits.forEach(function (c) {
@@ -2521,11 +2596,16 @@ function outstandingByCustomer() {
   return Array.from(m.values()).sort(function (a, b) { return b.total - a.total; });
 }
 function renderSell() {
+  var sh = currentShift();
   var t = sellerToday();
   var cat = sdb.catalog || [];
   var q = sellQ.trim();
   var list = q ? cat.filter(function (x) { return x.name.indexOf(q) >= 0; }) : cat;
   var h = '';
+  if (!sh) {
+    h += '<div class="card"><div class="card-h"><h3>مفيش وردية مفتوحة</h3><span class="tag w">لازم تفتح</span></div>' +
+      '<button class="btn pri block" data-act="openShiftSheet">افتح وردية</button></div>';
+  }
   h += '<div class="sstrip">' +
     '<div class="scell"><i>نقدي اليوم</i><b class="num">' + money(t.cash) + '</b></div>' +
     '<div class="scell"><i>تقريشات</i><b class="num">' + money(t.credit) + '</b></div>' +
@@ -2644,7 +2724,38 @@ function handleRoleAct(act, b) {
     renderStart(); go('start');
     return true;
   }
-  if (act === 'sellItem') { openSellSheet(b.dataset.name); return true; }
+  if (act === 'sellItem') {
+    if (!currentShift()) { toast('افتح وردية الأول'); renderShift(); go('shift'); return true; }
+    openSellSheet(b.dataset.name); return true;
+  }
+  if (act === 'openShiftSheet') { openShiftSheet(); return true; }
+  if (act === 'openShift') {
+    var cash0 = num(($('#sh-cash') || {}).value);
+    sdb.shifts = sdb.shifts || [];
+    sdb.shifts.push({ id: 'w' + Date.now().toString(36), seller: session.name, date: todayISO(), openedTs: Date.now(), openCash: cash0, closedAt: null });
+    persistSeller(); closeSheet(); renderSell(); go('sell');
+    toast('الوردية فتحت بكاش ' + money(cash0));
+    return true;
+  }
+  if (act === 'closeShiftSheet') { closeShiftSheet(); return true; }
+  if (act === 'closeShift') {
+    var sh = currentShift();
+    if (!sh) return true;
+    var t2 = shiftTotals(sh);
+    var got = num(($('#sh-close') || {}).value);
+    var nextCash = ($('#sh-next') || {}).value;
+    var nextName = (($('#sh-name') || {}).value || '').trim();
+    sh.closedAt = Date.now();
+    sh.closeCash = got;
+    sh.expected = t2.expected;
+    sh.diff = got - t2.expected;
+    sh.salesCash = t2.cash; sh.salesCredit = t2.credit; sh.collected = t2.collected;
+    if (nextCash !== '') sh.handoverCash = num(nextCash);
+    if (nextName) sh.handoverName = nextName;
+    persistSeller(); closeSheet(); renderShift(); go('shift');
+    toast(Math.abs(sh.diff) < 0.005 ? 'الوردية اتقفلت — مطابق' : (sh.diff < 0 ? 'عجز ' + money(-sh.diff) : 'زيادة ' + money(sh.diff)));
+    return true;
+  }
   if (act === 'sellCash' || act === 'sellCredit') {
     if (!sellPick) return true;
     var q = num(($('#sp-qty') || {}).value) || 1;
@@ -2673,7 +2784,7 @@ function handleRoleAct(act, b) {
 function saveSale(pay, customer) {
   var it = sellPick.item, qty = sellPick.qty, price = sellPick.price;
   var ts = Date.now();
-  sdb.sales.push({ id: 's' + ts.toString(36), date: todayISO(), item: it.name, qty: qty, price: price, cost: it.cost, pay: pay, customer: customer || '', seller: session.name });
+  sdb.sales.push({ id: 's' + ts.toString(36), date: todayISO(), ts: ts, item: it.name, qty: qty, price: price, cost: it.cost, pay: pay, customer: customer || '', seller: session.name });
   if (pay === 'credit') {
     sdb.credits.push({ id: 'c' + ts.toString(36), customer: customer, item: it.name, qty: qty, amount: qty * price, date: todayISO(), collected: 0, seller: session.name });
   }
@@ -2692,7 +2803,7 @@ function collectCredit(name, amount) {
     c.collected = (c.collected || 0) + take;
     left -= take;
   });
-  sdb.collections.push({ id: 'k' + Date.now().toString(36), customer: name, amount: amount, date: todayISO(), seller: session.name });
+  sdb.collections.push({ id: 'k' + Date.now().toString(36), customer: name, amount: amount, date: todayISO(), ts: Date.now(), seller: session.name });
   persistSeller(); closeSheet(); renderCredits();
   toast('تحصيل ' + money(amount) + ' من ' + name);
 }
@@ -2760,7 +2871,7 @@ if (session && session.role === 'seller') {
     sdb = loadSellerDb();
     if (!sdb.catalog.length) { sdb.catalog = buildSellerCatalog(); persistSeller(); }
     applyRole('seller');
-    go(['sell', 'credits'].indexOf(startHash) >= 0 ? startHash : 'sell');
+    go(['sell', 'credits', 'shift'].indexOf(startHash) >= 0 ? startHash : 'sell');
   }
 } else if (session && session.role === 'manager') {
   db = loadDb(true);

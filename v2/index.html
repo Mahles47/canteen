@@ -806,7 +806,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v32';
+var BUILD = 'v33';
 
 var SOURCES = {
   grocery: { k: 'grocery', label: 'الفواتير', short: 'البقالة', sub: 'البقالة', add: 'إضافة فاتورة', prefix: 'فاتورة' },
@@ -1680,6 +1680,84 @@ function erow(k, v, sign) {
 }
 
 /* ---------- reports ---------- */
+/* ---------- تقرير البائعين ---------- */
+function sellerListIn(p) {
+  var map = new Map();
+  function touch(name, phone) {
+    if (!name) return null;
+    if (!map.has(name)) map.set(name, { name: name, phone: phone || '', sales: 0, cash: 0, credit: 0, count: 0, pieces: 0, collected: 0, creditNew: 0, shifts: [] });
+    var r = map.get(name);
+    if (phone && !r.phone) r.phone = phone;
+    return r;
+  }
+  (db.sellers || []).forEach(function (s) { touch(s.name, s.phone); });
+  invIn(p).forEach(function (inv) {
+    if (!inv.seller) return;
+    var r = touch(inv.seller, inv.sellerPhone); if (!r) return;
+    var a = agg(inv.lines);
+    r.sales += a.sales; r.pieces += a.pieces; r.count++;
+    if (inv.pay === 'credit') r.credit += a.sales; else r.cash += a.sales;
+  });
+  (db.credits || []).forEach(function (c) {
+    if (!c.seller) return;
+    if (!p.all && (!c.date || c.date < p.start || c.date > p.end)) return;
+    var r = touch(c.seller); if (r) r.creditNew += num(c.amount);
+  });
+  (db.collections || []).forEach(function (c) {
+    if (!c.seller) return;
+    if (!p.all && (!c.date || c.date < p.start || c.date > p.end)) return;
+    var r = touch(c.seller); if (r) r.collected += num(c.amount);
+  });
+  (db.shifts || []).forEach(function (x) {
+    if (!x.seller || !x.closedAt) return;
+    if (!p.all && (!x.date || x.date < p.start || x.date > p.end)) return;
+    var r = touch(x.seller); if (r) r.shifts.push(x);
+  });
+  return Array.from(map.values()).sort(function (a, b) { return (b.sales + b.collected) - (a.sales + a.collected); });
+}
+function openSellerReport(name) {
+  var p = viewPeriod();
+  var s = sellerListIn(p).filter(function (x) { return x.name === name; })[0];
+  if (!s) return;
+  var h = '<div class="sheet-h"><h3>' + esc(s.name) + '</h3><button class="close" data-act="closeSheet">' + ICON.close + '</button></div>';
+  h += '<div class="sstrip">' +
+    '<div class="scell"><i>مبيعات</i><b class="num">' + money(s.sales) + '</b></div>' +
+    '<div class="scell"><i>تحصيل</i><b class="num">' + money(s.collected) + '</b></div>' +
+    '<div class="scell"><i>فواتير</i><b class="num">' + int(s.count) + '</b></div>' +
+    '</div>';
+  h += '<div class="card">' +
+    '<div class="kv"><span class="k">نقدي</span><span class="v num">' + money(s.cash) + '</span></div>' +
+    '<div class="kv"><span class="k">تقريشات جديدة</span><span class="v num">' + money(s.credit) + '</span></div>' +
+    '<div class="kv"><span class="k">قطع</span><span class="v num">' + int(s.pieces) + '</span></div>' +
+    (s.phone ? '<div class="kv"><span class="k">التليفون</span><span class="v num">' + esc(s.phone) + '</span></div>' : '') +
+    '<div class="kv"><span class="k">الفترة</span><span class="v">' + (p.all ? 'كل الفترات' : periodLong(p)) + '</span></div></div>';
+  if (s.shifts.length) {
+    var shb = '';
+    s.shifts.slice().sort(function (a, b) { return (b.closedAt || 0) - (a.closedAt || 0); }).forEach(function (x) {
+      var d = num(x.diff);
+      var dtxt = Math.abs(d) < 0.005 ? 'مطابق' : (d < 0 ? 'عجز ' + money(-d) : 'زيادة ' + money(d));
+      shb += '<div class="li"><div class="ico">' + ICON.scale + '</div><div class="b">' +
+        '<div class="t">' + fmtDate(x.date) + ' <span class="tag' + (Math.abs(d) < 0.005 ? '' : ' w') + '">' + dtxt + '</span></div>' +
+        '<div class="s">المفروض <span class="num">' + money(x.expected) + '</span> · اتلقى <span class="num">' + money(x.closeCash) + '</span>' + (x.handoverName ? ' · سلّم لـ ' + esc(x.handoverName) : '') + '</div></div></div>';
+    });
+    h += '<div class="sec" style="margin:16px 4px 8px"><h2>الورديات</h2></div><div class="card tight">' + shb + '</div>';
+  }
+  var invs = invIn(p).filter(function (i) { return i.seller === name; })
+    .sort(function (a, b) { return String(b.date || '') < String(a.date || '') ? -1 : 1; }).slice(0, 8);
+  if (invs.length) {
+    var ib2 = '';
+    invs.forEach(function (inv) {
+      var a = agg(inv.lines);
+      ib2 += '<div class="li"><div class="ico">' + ICON.cart + '</div><div class="b">' +
+        '<div class="t">' + esc(inv.lines[0] && inv.lines[0].item ? inv.lines[0].item : inv.id) + (inv.pay === 'credit' ? ' <span class="tag w">تقريشة</span>' : '') + '</div>' +
+        '<div class="s">' + (inv.date ? fmtDate(inv.date) : UNDATED) + (inv.customer ? ' · ' + esc(inv.customer) : '') + '</div></div>' +
+        '<div class="amt"><span class="num">' + money(a.sales) + '</span></div></div>';
+    });
+    h += '<div class="sec" style="margin:16px 4px 8px"><h2>آخر الحركة</h2></div><div class="card tight">' + ib2 + '</div>';
+  }
+  openSheet(h);
+}
+
 function renderReports() {
   var p = viewPeriod(), c = periodCalc(p);
   var invs = sortedInvoices(c.invs), exps = sortedExpenses(c.expList);
@@ -1742,6 +1820,23 @@ function renderReports() {
         '<div class="amt"><span class="num">' + money(pc.net) + '</span></div></div>';
     });
     h += wrap('rep-per', cardHead('rep-per', 'الفترات', pk.length, pk.reduce(function (a, k) { return a + periodCalc(periodByKey(k)).net; }, 0)), pb);
+  }
+
+  var sel = sellerListIn(p).filter(function (x) { return x.count || x.collected || x.shifts.length || x.creditNew; });
+  if (sel.length) {
+    var slb = '';
+    sel.forEach(function (x) {
+      var bits = [];
+      if (x.count) bits.push(int(x.count) + ' فاتورة');
+      if (x.collected) bits.push('تحصيل <span class="num">' + money(x.collected) + '</span>');
+      var sd = x.shifts.reduce(function (a, y) { return a + num(y.diff); }, 0);
+      var dtag = Math.abs(sd) < 0.005 ? '' : (sd < 0 ? ' <span class="tag w">عجز ' + money(-sd) + '</span>' : ' <span class="tag">زيادة ' + money(sd) + '</span>');
+      slb += '<div class="li" data-act="sellerReport" data-name="' + esc(x.name) + '" style="cursor:pointer"><div class="ico">' + ICON.user + '</div><div class="b">' +
+        '<div class="t">' + esc(x.name) + dtag + '</div>' +
+        '<div class="s">' + (bits.join(' · ') || 'مفيش حركة') + '</div></div>' +
+        '<div class="amt"><span class="num">' + money(x.sales) + '</span></div></div>';
+    });
+    h += wrap('rep-sellers', cardHead('rep-sellers', 'حركة البائعين', sel.length, sel.reduce(function (a, x) { return a + x.sales; }, 0)), slb);
   }
 
   var ib = '';
@@ -2155,6 +2250,7 @@ document.addEventListener('click', function (e) {
   if (act === 'openSealed') { view.range = { start: b.dataset.start, end: b.dataset.end }; view.all = false; go('reports'); return; }
   if (act === 'rangeSheet') { openRangeSheet(); return; }
   if (act === 'sellers') { openSellers(); return; }
+  if (act === 'sellerReport') { openSellerReport(b.dataset.name); return; }
   if (act === 'importSeller') { importSheet(); return; }
   if (act === 'doImport') { doImport(); return; }
   if (act === 'sellerCode') { showSellerCode(b.dataset.id); return; }

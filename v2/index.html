@@ -950,7 +950,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v49';
+var BUILD = 'v50';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -4203,10 +4203,13 @@ function handleRoleAct(act, b) {
     if (session && session.role === 'seller' && session.token) {
       rpc('canteen_seller_logout', { p_token: session.token }).catch(function () {});
     }
+    var wasSellerOut = session && session.role === 'seller';
+    try { localStorage.removeItem(ENTRY.key); localStorage.removeItem(ENTRY.salt); } catch (e) {}
+    unlocked = false; pinDraft = '';
     saveSession(null);
     sdb = null;
     applyRole('');
-    renderStart(session && session.role === 'seller' ? 'خرجت — لو رجعت هتحتاج الكود تاني.' : '');
+    renderStart(wasSellerOut ? 'خرجت — لو رجعت هتحتاج الكود تاني.' : 'خرجت — لو رجعت هتحتاج الإيميل والباسورد، وهتختار رمز دخول جديد.');
     go('start');
     return true;
   }

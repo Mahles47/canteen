@@ -950,7 +950,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v51';
+var BUILD = 'v52';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -3425,6 +3425,15 @@ function showManagerCode(code, expires) {
     '</div>';
   openSheet(h);
 }
+function linkErrorFromHash() {
+  var h = (location.hash || '').replace(/^#/, '');
+  if (!h || h.indexOf('error=') < 0) return '';
+  var q = {};
+  h.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); });
+  if (!q.error) return '';
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  return q.error_code || q.error || 'error';
+}
 function recoveryFromHash() {
   var h = (location.hash || '').replace(/^#/, '');
   if (!h || h.indexOf('access_token=') < 0) return null;
@@ -4968,6 +4977,7 @@ function startSync() {
 
 /* ---------- init ---------- */
 db = loadDb(false);
+var linkErr = linkErrorFromHash();
 var rec = recoveryFromHash();
 if (rec) {
   session = { role: 'manager', access: rec.access_token, refresh: rec.refresh_token || '', exp: Date.now() + 1800000, email: '' };
@@ -4980,6 +4990,11 @@ if (rec) {
     var hd = document.querySelector('.hdr');
     if (hd) hd.classList.toggle('scrolled', window.scrollY > 4);
   }, { passive: true });
+} else if (linkErr) {
+  session = null;
+  applyRole('');
+  renderManagerLogin('اللينك ده انتهى أو اتستخدم قبل كده. اكتب إيميلك واضغط «نسيت الباسورد؟» عشان يوصلك لينك جديد.');
+  go('start');
 } else {
 session = readSession();
 var hadData = false;

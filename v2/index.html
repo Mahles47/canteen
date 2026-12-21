@@ -912,7 +912,7 @@ var KEY = 'canteen.db.v2';
 var KEY_V1 = 'canteen.db.v1';
 var DEF_START = 18;
 var RANGE_START = '2026-11-08', RANGE_END = '2026-12-18';
-var BUILD = 'v35';
+var BUILD = 'v36';
 var APP_URL = 'https://mahles47.github.io/canteen/v2/';
 
 var SOURCES = {
@@ -2297,7 +2297,7 @@ function showUpdateBar(latest) {
   var d = document.createElement('div');
   d.id = 'upbar';
   d.className = 'upbar';
-  d.innerHTML = '<span>فيه نسخة جديدة من التطبيق' + (latest ? ' (' + esc(latest) + ')' : '') + '</span>' +
+  d.innerHTML = '<span>فيه نسخة جديدة من التطبيق</span>' +
     '<button class="btn pri" data-act="forceUpdate" style="height:34px;padding:0 14px;font-size:12.5px">تحديث</button>';
   document.body.appendChild(d);
 }
